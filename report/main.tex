@@ -1,0 +1,1535 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper,oneside,fontset=none]{ctexrep}
+
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{tabularx}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{pdflscape}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\graphicspath{{images/}{images/benchmark/}{../demo/screenshots/}}
+\onehalfspacing
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{2em}
+
+\setCJKmainfont{STSong}
+\setCJKsansfont{Hiragino Sans GB}
+\setCJKmonofont{STSong}
+\newCJKfontfamily\summarykai[
+  Path=/System/Library/AssetsV2/com_apple_MobileAsset_Font8/6331c5916c361af1b83fb8b8b76ef2eece20c8eb.asset/AssetData/
+]{Kai.ttf}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  citecolor=black
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{密码服务平台设计与验证}
+\fancyhead[R]{\leftmark}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{3em}
+\hbadness=10001
+\hfuzz=30pt
+\vfuzz=30pt
+
+\titleformat{\chapter}{\centering\bfseries\zihao{3}}{第\thechapter 章}{1em}{}
+\titleformat{\section}{\bfseries\zihao{-3}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\bfseries\zihao{4}}{\thesubsection}{0.8em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color[RGB]{248,248,248},
+  rulecolor=\color[RGB]{220,220,220},
+  keywordstyle=\color[RGB]{0,80,160},
+  commentstyle=\color[RGB]{0,120,80},
+  showstringspaces=false
+}
+
+\floatname{algorithm}{算法}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{4.2cm}
+  {\zihao{-0}\bfseries 多算法密码服务平台的设计、\\[0.55cm]实现与验证\par}
+  \vspace{1.6cm}
+  \rule{0.58\textwidth}{0.4pt}
+  \vspace{1.35cm}
+  {\zihao{4}\bfseries
+  \renewcommand{\arraystretch}{2.0}
+  \begin{tabular}{@{}r@{\hspace{0.9em}}l@{}}
+    \makebox[4.1cm][s]{课 程 名 称}： & 网络信息安全风险技术编程 \\
+    \makebox[4.1cm][s]{姓 名}： & 寇得一 \\
+    \makebox[4.1cm][s]{学 号}： & 2023211545 \\
+    \makebox[4.1cm][s]{班 级}： & 2023211801 \\
+    \makebox[4.1cm][s]{指 导 教 师}： & 昌硕 \\
+  \end{tabular}
+  }
+  \vfill
+  {\zihao{3}\bfseries 2026 年 5 月\par}
+\end{titlepage}
+
+\pagenumbering{Roman}
+
+\chapter*{摘\quad 要}
+{\summarykai
+本文围绕网络信息安全场景下多类密码算法的工程化实现与实验验证问题，设计并实现了一个面向接口调用、结果展示和测试分析的密码算法实验平台。平台以 Python 为开发语言，以 FastAPI 为接口框架，对编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等功能进行了统一抽象与模块化封装。系统当前实现了 Base64、UTF-8、SHA1、SHA256、SHA3-256、RIPEMD160、HMAC-SHA1、HMAC-SHA256、PBKDF2、AES-CBC、SM4-CBC、RC6-CBC、RSA-1024、ECC-160、RSA-SHA1 和 ECDSA 等算法与功能，并提供统一状态码返回、自动化测试验证、批量基准测试和可视化图表输出能力。
+
+在系统设计层面，本文采用分层架构对接口层、参数校验层、算法核心层、公共工具层以及测试分析层进行组织，使系统同时具备功能覆盖完整、实现结构清晰、接口可调用、结果可测量等特征。与单个算法脚本式实现不同，本项目强调统一接口规范和统一实验流程，即任何算法都可以通过相似的 JSON 输入输出模型被第三方程序调用，并通过 Swagger 页面直接观察请求参数、返回结果与错误信息。这种设计使实验对象从“单一算法函数”上升为“可调用、可验证、可分析的密码算法服务平台”。
+
+在实验验证层面，系统除完成功能实现外，还编写了 26 个 pytest 测试用例，覆盖全部 28 个主要路由，当前测试集能够稳定通过。同时，本文编写了批量基准脚本，对主要接口在多种输入规模下的平均延迟、波动范围和成功率进行了统计，并生成 CSV 数据和图表，进一步增强了结果的客观性与分析深度。实验结果表明，该平台能够稳定完成主要密码学功能，并能够较好地支撑算法实现分析、接口调用验证与性能结果讨论。
+
+\noindent 关键词：密码算法；网络信息安全；FastAPI；对称加密；公钥密码；数字签名；接口调用；性能测试
+}
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{绪论与需求分析}
+\section{研究背景}
+在现代网络信息系统中，密码技术是保障数据机密性、完整性、认证性与不可否认性的关键基础。对称加密常用于保护大规模数据的机密性，哈希函数负责生成固定长度摘要，HMAC 用于实现带密钥的完整性验证，PBKDF2 用于从口令派生密钥，而 RSA、ECC 与数字签名算法则广泛应用于身份认证、密钥协商和电子签名等场景\cite{cryptobook,fips197,fips1864}。随着互联网系统、云服务与移动终端的广泛普及，密码算法已经成为网络信息安全体系中的基础支撑技术。
+
+本项目的目标不是机械地罗列多个密码算法，而是以“密码算法实验平台”的形式，完成一个覆盖多类安全功能的统一系统。一方面，它将分散的密码学机制整合为一个可运行系统，使抽象算法概念能够在统一工程环境中得到验证，从而提升从原理理解到系统实现的转化能力；另一方面，通过 API 封装、自动化测试和基准测试，算法模块不再只是孤立函数，而是具备了可复用、可集成、可验证的服务形态。
+
+围绕上述目标，本文完成了平台总体架构、项目目录结构与统一接口规范的设计，实现了编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等核心模块，并建立了统一的异常处理与状态码机制。在此基础上，项目进一步补充了覆盖全部 28 个主要路由的自动化测试（共 26 个 pytest 测试用例），编写了批量性能测试脚本并生成 CSV 与图表输出，同时将系统设计、算法实现、接口调用和实验分析组织为结构化论文材料。
+
+\section{需求分析}
+根据任务约束与系统目标，平台需要覆盖多类密码算法，支持输入输出与执行结果展示，支持第三方通过接口调用，并返回统一状态代码。与此同时，论文需要对系统设计、代码开发、执行结果、接口调用和参考文献进行完整说明。因此，本项目从一开始就不只是简单实现某一个算法，而是围绕“系统化交付”的思路设计整体方案。
+
+结合系统目标与当前项目实现，系统的主要功能需求包括：
+从功能覆盖上看，系统需要同时支持编码模块中的 Base64 和 UTF-8 展示，支持哈希模块中的 SHA1、SHA256、SHA3-256 和 RIPEMD160，支持消息认证与密钥派生模块中的 HMAC-SHA1、HMAC-SHA256 与 PBKDF2，支持对称加密模块中的 AES、SM4 与 RC6，支持公钥密码与签名模块中的 RSA-1024、ECC-160、RSA-SHA1 与 ECDSA，同时还必须具备 HTTP JSON 调用、Swagger 展示、自动化测试、异常输入验证和批量性能分析等工程能力。系统目标并非若干零散算法的简单集合，而是一套具有统一入口和统一输出规范的实验系统。
+
+除了功能需求外，本系统还需满足以下非功能需求：
+在非功能层面，系统还必须具备良好的可维护性、可测试性、可展示性、可扩展性与可分析性，具体表现为：不同算法以模块化方式组织，便于后续替换或新增实现；本地函数与 API 接口均可独立验证；统一的返回格式支撑 Swagger 展示和第三方程序解析；系统可继续扩展更多算法、工作模式或更高安全参数，并产出可直接用于论文分析的图表、截图和实验数据。这些约束决定了本项目从一开始就按照平台化思路推进，而非简单的“脚本堆砌”。
+
+从技术可行性来看，Python 在算法快速开发、Web 服务封装和自动化测试方面具有明显优势。FastAPI 能够快速提供类型标注驱动的接口框架；PyCryptodome 为 AES、RSA、RIPEMD160 等算法提供成熟实现；matplotlib 便于生成实验图表；pytest 能够有效支撑接口覆盖测试。从项目规模来看，该技术栈能够在既定开发周期内支撑较完整的系统实现与文档交付，因此整体方案具有较高可行性。
+
+
+\chapter{系统总体设计}
+\section{总体架构}
+系统的设计目标可以概括为“统一实现、统一调用、统一验证、统一展示”。在该目标下，项目不仅要完成算法功能本身，还要让接口风格一致、返回格式一致、异常处理一致、测试与性能分析方式一致。
+
+总体设计并不只是把目录和模块名称列出来，而是要回答一个更根本的问题：为什么这些算法应当被组织成平台，而不是分别实现为若干独立脚本。若采用脚本式实现，虽然能够较快完成个别算法功能，但接口形式、参数命名、异常输出和测试方式往往彼此割裂，最终很难形成统一的实验流程，更难在论文中进行横向比较。因此，本项目从一开始就不是以“做完若干算法”为目标，而是以“构建统一的密码算法实验资源”为目标。正是在这一前提下，分层架构、统一返回格式和模块边界控制才成为系统设计中的核心问题。
+
+进一步说，平台化设计的价值主要体现在三个层面。第一，它把算法实现从单点能力提升为可重复调用的服务能力，使不同算法能够在同一协议形式下被比较与验证；第二，它让测试和文档能够围绕统一结构展开，避免每个算法都单独定义一套说明方法；第三，它为后续扩展提供了稳定边界，新增算法时只需补充核心逻辑、数据模型和路由映射，而不必推倒整体框架重来。对于本系统而言，这种“先搭平台、再装算法”的方法并不会增加无意义复杂度，反而能显著提高最终交付的完整性。
+
+本系统采用分层设计思想，由接口层、参数校验层、算法核心层、公共工具层与测试文档层组成。各层的职责如下：
+其中，接口层负责定义路由、接收请求并组织返回结果；参数校验层利用 Pydantic 模型约束请求结构和参数取值；算法核心层承担编码、哈希、消息认证、加解密和签名验签等实际逻辑；公共工具层负责响应格式、错误封装、编码转换和填充处理；测试与文档层则提供 pytest、benchmark、README 和 LaTeX 论文等配套文档。通过这种层次划分，平台在结构上形成了较为明确的职责边界，后续无论是增加算法、替换实现，还是补充测试和展示材料，都能够在较小的影响范围内完成。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{arch_layers.png}
+  \caption{系统总体分层架构图}
+  \label{fig:arch-layers}
+\end{figure}
+
+图~\ref{fig:arch-layers} 展示了系统的总体分层架构，自上而下共五层。用户层涵盖 Web 浏览器、第三方程序调用和 curl/Postman 等典型客户端形态；接口层由 FastAPI 承担路由分发、Swagger 文档生成与 CORS 安全控制；业务层以算法核心（Crypto Core）为中心，集中封装编码、哈希、认证与派生、对称加密、公钥密码和数字签名六类算法，并通过 Pydantic Schema 完成输入合法性校验与结果统一封装；支撑层提供通用工具函数、日志管理与配置管理等横切能力；测试与分析层则整合 pytest 自动化测试、benchmark 性能测试、pandas/matplotlib 数据分析以及 CSV、图表、论文等实验产物输出。各层职责明确、依赖关系单向，保证了系统的可维护性与可扩展性。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{arch_modules.png}
+  \caption{密码算法实验平台功能模块全景图}
+  \label{fig:arch-modules}
+\end{figure}
+
+图~\ref{fig:arch-modules} 从功能模块视角展示了密码算法实验平台的整体构成。平台以"统一接口·安全可靠·易用可扩展"为设计原则，遵循安全性、模块化、可扩展与一致性四项核心准则。七大算法功能域（编码、哈希、认证与派生、对称加密、公钥密码、数字签名、通用能力）各自独立封装，向上统一对外提供服务；基础支撑层横跨所有模块，提供工具函数、配置管理、日志系统、异常处理与安全机制等共用能力。左侧工程支撑能力（统一 API 接口、Swagger 文档、自动化测试、性能分析与可视化）与右侧设计原则共同约束平台的对外行为与内部实现方式，使各算法模块在统一框架下协同工作，而非孤立运行。
+
+为了使平台结构更加清晰，系统按功能域划分为编码、哈希、认证与派生、对称加密、公钥密码、数字签名以及测试分析七个模块。各模块的职责和当前实现情况如表~\ref{tab:module-overview} 所示。
+
+\begin{table}[H]
+  \centering
+  \caption{系统功能模块总览}
+  \label{tab:module-overview}
+  \begin{tabular}{p{2.8cm}p{4.2cm}p{5.6cm}}
+    \toprule
+    模块名称 & 已实现算法/功能 & 主要作用 \\
+    \midrule
+    编码模块 & Base64、UTF-8 & 完成数据表示转换，辅助密文和字节流展示 \\
+    哈希模块 & SHA1、SHA256、SHA3-256、RIPEMD160 & 提供消息摘要计算能力 \\
+    认证与派生模块 & HMAC-SHA1、HMAC-SHA256、PBKDF2 & 提供消息认证与密钥派生能力 \\
+    对称加密模块 & AES-CBC、SM4-CBC、RC6-CBC & 提供明文加密与密文解密能力 \\
+    公钥密码模块 & RSA-1024、ECC-160 & 提供密钥生成与公钥密码基础能力 \\
+    数字签名模块 & RSA-SHA1、ECDSA & 提供签名与验签能力 \\
+    测试与分析模块 & pytest、benchmark、Swagger & 提供正确性验证、接口验证与性能分析能力 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+从工程组织角度看，项目目录结构如下：
+\begin{lstlisting}[language={}]
+crypto_midterm_project/
+|- app/
+|  |- api/
+|  |- crypto_core/
+|  |- schemas/
+|  `- utils/
+|- scripts/
+|- tests/
+|- demo/
+|- docs/
+|- report/
+`- slides/
+\end{lstlisting}
+
+ 算法核心被集中放置在 \texttt{crypto\_core} 中，保证了实现层的可检索性；API、Schema 与工具函数彼此分离，减少了接口层与算法层之间的耦合。
+
+\section{数据流与接口}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{api_call_flow.png}
+  \caption{系统接口调用全流程图}
+  \label{fig:api-call-flow}
+\end{figure}
+
+如图~\ref{fig:api-call-flow} 所示，系统的典型调用流程为：客户端发起 JSON 请求，FastAPI 接口层接收参数并转交 Pydantic 模型进行校验，校验通过后调用算法核心层执行具体逻辑，再由公共工具层统一包装结果并返回给调用方。其优势在于：算法实现与 API 展示相对独立，错误可以在不同层被捕获并反馈，系统测试也更容易围绕不同层级开展。
+
+如果从数据生命周期来观察，上述流程实际上可以被分为“请求进入、参数解释、算法执行、结果包装、外部呈现”五个阶段。请求进入阶段主要解决接口路径和消息体接收问题；参数解释阶段解决字段完整性、类型约束和长度限制问题；算法执行阶段关注密码学逻辑本身；结果包装阶段则把不同算法的输出规范化为统一结构；外部呈现阶段负责将这些结果展示给 Swagger、curl 调用方或测试脚本。把数据流拆成这几个阶段进行说明，一方面有助于理解错误是在哪一层被发现的，另一方面也有助于说明为什么平台能够同时支持“可见、可测、可调用”三类系统目标。
+
+它把“算法功能正确”与“接口服务可用”两个维度统一起来：同一套实现既可以通过 Python 函数直接验证，也可以通过 HTTP 接口由第三方程序调用，从而满足“可见、可测、可调用”的要求。
+
+此外，统一数据流还能显著降低接口认知成本。对于调用者来说，只要理解了一个接口的基本使用方式，其他接口的学习成本就会大幅下降，因为它们在请求格式、成功返回和失败返回上高度一致。这种一致性并非只是为了“好看”，而是直接服务于实验效率和论文可比性。比如，在比较 SHA256、AES 与 ECDSA 时，读者不需要额外适应三套完全不同的调用方式，而可以把注意力集中到输入参数和输出语义的差别上。
+
+为保证第三方调用体验统一，本项目所有接口均返回 \texttt{code}、\texttt{message}、\texttt{algorithm} 和 \texttt{data} 四个字段。状态码设计如表~\ref{tab:status-code} 所示。
+
+\begin{table}[H]
+  \centering
+  \caption{统一状态码设计}
+  \label{tab:status-code}
+  \begin{tabular}{ccp{8cm}}
+    \toprule
+    状态码 & 含义 & 说明 \\
+    \midrule
+    200 & 执行成功 & 参数合法且算法成功返回结果 \\
+    400 & 参数错误 & 输入非法、格式不正确或密钥长度不符合要求 \\
+    500 & 内部执行错误 & 服务内部异常或未预期错误 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+统一返回结构既便于 Swagger 展示，也便于写自动化测试断言和后续与其他程序对接。
+
+从接口设计经验来看，统一返回结构还有一个重要意义，即它让异常结果也成为“可以被分析的数据”，而不是单纯依赖控制台报错。若系统只能跑通正确输入，而在参数错误时直接抛出异常并终止流程，就难以形成稳定的接口语义。本项目通过约定统一状态码与统一字段，让成功与失败都具有稳定外形，因此无论是正常样例、错误样例还是自动化测试，都能围绕相同的结果格式展开。这使平台更接近真正的服务接口，而不只是“被 HTTP 包了一层的本地脚本”。
+
+截至当前版本，平台对外共提供 28 个主要路由，其中包含 27 个密码学相关接口与 1 个根路径状态接口。若按功能域划分，其接口数量统计如表~\ref{tab:api-count} 所示。
+
+\begin{table}[H]
+  \centering
+  \caption{各功能域接口数量统计}
+  \label{tab:api-count}
+  \begin{tabular}{lcc}
+    \toprule
+    功能域 & 接口数量 & 代表路径 \\
+    \midrule
+    编码模块 & 4 & \texttt{/api/encoding/base64/encode} \\
+    哈希模块 & 4 & \texttt{/api/hash/sha256} \\
+    认证与派生模块 & 3 & \texttt{/api/kdf/pbkdf2} \\
+    对称加密模块 & 6 & \texttt{/api/symmetric/aes/encrypt} \\
+    RSA 模块 & 5 & \texttt{/api/rsa/generate} \\
+    ECC / ECDSA 模块 & 5 & \texttt{/api/ecdsa/sign} \\
+    平台状态接口 & 1 & \texttt{/} \\
+    \midrule
+    合计 & 28 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+接口规模的统计意义不仅在于数量，还说明系统已经覆盖从基础编码到高级签名的多层能力，且均已转化为可被统一访问的路由资源——这意味着所有算法都经过了参数设计、异常处理、接口封装和测试验证等完整工程环节。
+
+\chapter{开发环境与关键技术}
+\section{开发环境}
+本项目开发环境如下：
+\begin{itemize}
+  \item 操作系统：macOS；
+  \item 开发语言：Python 3.9/3.10；
+  \item 接口框架：FastAPI；
+  \item 测试框架：pytest；
+  \item 绘图库：matplotlib；
+  \item 文档工具：LaTeX。
+\end{itemize}
+
+Python 的优势在于开发效率高、第三方生态成熟、便于快速原型实现和工程化组织；FastAPI 的优势在于能够自动生成接口文档并基于类型标注进行请求校验，适合本系统对“接口可调用”和“参数可校验”的要求；PyCryptodome 为 AES、RSA 等算法提供了可靠实现，而对 SM4、RC6、ECC、ECDSA 等模块，本项目则结合任务覆盖范围补充了较具过程可见性的实现方式。
+
+在依赖构成上，FastAPI 用于搭建 Web API 并自动生成 Swagger 文档\cite{fastapi}，PyCryptodome 主要承担 AES、RSA、RIPEMD160 等成熟密码功能的实现\cite{pycryptodome}，pytest 负责自动化测试，matplotlib 用于生成性能图表，LaTeX 用于组织正式论文文档。这样的依赖组合既保证了开发效率，也使平台能够兼顾算法实现、接口展示、实验验证和结果呈现这几个不同层面的需求。
+
+从工程实现角度看，这种技术选型还有一个现实优势，即它尽量避免了为完成平台原型而引入过重的工程复杂度。Python 与 FastAPI 的组合足以快速搭建接口服务，又不会让主要精力被框架配置吞掉；而 LaTeX、pytest 与 matplotlib 的加入，则让项目天然具备论文化输出、自动化验证和结果可视化能力。因此，这套技术栈本质上是在“开发效率”和“交付完整性”之间做了比较均衡的选择。
+
+\section{实现策略}
+从工程策略上，本项目遵循以下原则：
+即对成熟标准算法优先采用可靠库实现，再进行统一封装；对任务覆盖范围内但库支持不直接、或者更适合展示内部流程的算法采用可解释性实现；接口层尽量保持简洁，只负责参数接收与结果返回，将算法逻辑集中到核心模块；同时测试与文档与代码同步推进，避免出现“功能写完但缺少验证材料和展示材料”的情况。这样的策略既兼顾了工程稳健性，也兼顾了实验验证对于可见性和可解释性的要求。
+
+为了保证系统的完整性与可交付性，本系统在实现路径上做了务实取舍：一方面，对于 AES、RSA、RIPEMD160 等已有成熟 Python 实现的算法，优先采用可靠库进行封装；另一方面，对于 SM4、RC6、ECC-160 与 ECDSA 等更适合过程分析的内容，项目提供了面向实验验证的实现。这种实现路径使系统既具备较好的工程稳定性，又能保留一定的算法内部过程可见性。
+
+需要强调的是，这种“标准库封装 + 可解释实现补充”的混合路径不是折中凑数，而是由系统目标与任务覆盖范围共同决定的。如果所有算法都完全依赖黑盒库，那么论文会缺少对实现过程的说明空间；反过来，如果所有算法都完全从底层手写，则又会显著增加开发和验证风险。当前实现路径的意义正在于，它让项目既能稳定完成接口服务，又能在关键模块中保留足够的过程可见性，以支撑论文中的算法分析与实验讨论。
+
+\chapter{密码算法实现}
+\section{编码算法}
+Base64 并不是加密算法，而是一种常见的数据编码方式，主要用于将二进制数据转换成可打印字符表示，方便在文本协议、JSON 字段和网页中传输\cite{rfc4648}。由于本项目中的密文、签名和某些字节序列需要通过字符串返回，因此 Base64 编码在系统中承担了重要的中间表示作用。
+
+项目中实现了两个接口：一是 Base64 编码接口，用于将 UTF-8 文本编码为 Base64 字符串；二是 Base64 解码接口，用于恢复原始文本。如果输入不满足 Base64 格式，系统会通过统一异常处理机制返回 \texttt{code=400} 的错误结果。
+
+在参数选择上，编码模块刻意保持了最简输入形式，即主要围绕单个 \texttt{text} 字段展开，而不引入额外模式切换参数。这是因为编码模块的任务并不在于提供复杂配置，而在于为后续密码学模块提供稳定、易懂的外显表示，其设计原则是“降低解释成本”——让读者在最短路径内理解系统如何把文本、字节流与可打印字符串连接起来，这也使该模块适合作为 Swagger 演示的起点。
+
+\begin{algorithm}[H]
+\caption{Base64 编码与解码流程}
+\begin{algorithmic}[1]
+\Require 输入字符串 $m$
+\Ensure 编码结果 $c$ 或解码结果 $m'$
+\State 将 $m$ 按 UTF-8 规则转换为字节序列 $b$
+\If{执行编码}
+    \State 按 3 字节分组处理 $b$
+    \State 将每组 24 位划分为 4 个 6 位索引
+    \State 根据 Base64 字典映射得到字符串 $c$
+\Else
+    \State 检查输入字符是否满足 Base64 语法
+    \State 将每组 4 个字符映射回 24 位二进制
+    \State 恢复原始字节序列并按 UTF-8 解码得到 $m'$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Base64 模块虽然并不涉及密码学安全性，但在实验平台中具有基础性作用。首先，许多加密算法输出的是字节流，如果不进行可打印编码，则不利于在 JSON 响应中直接展示；其次，签名结果和某些密文在接口层中统一表示为字符串，可以显著简化前端调试和第三方调用。因此，Base64 模块实际上承担了平台数据外显的“桥梁”角色。
+
+除 Base64 之外，平台还实现了 UTF-8 编码展示能力，用于辅助说明字符在底层的字节表示方式\cite{rfc3629}。编码接口会返回十六进制值与字节数组，解码接口则接受十六进制串恢复出原始文本。虽然 UTF-8 模块不直接属于密码算法，但它有助于解释“明文是如何进入算法处理流程”的问题，也便于在论文中说明字符编码与字节数据之间的关系。将这一部分纳入系统，实际上是为整个平台建立了一条从自然语言输入到字节流处理之间的可见链路。
+
+\begin{algorithm}[H]
+\caption{UTF-8 编码展示流程}
+\begin{algorithmic}[1]
+\Require 输入文本 $m$
+\Ensure 十六进制结果 $h$ 与字节数组 $B$
+\State 根据 Unicode 码点对文本逐字符编码
+\State 将编码后的字节序列记为 $B$
+\State 对 $B$ 中每个字节转换为十六进制表示
+\State 输出原文、十六进制串 $h$ 与字节数组 $B$
+\end{algorithmic}
+\end{algorithm}
+
+UTF-8 展示模块的价值在于让读者理解“字符文本如何转化为算法真正处理的字节序列”。密码算法本质上对字节流进行运算，而不是直接对自然语言字符串操作。因此，该模块虽然简单，却有助于在论文中建立从文本输入、编码转换到密码学运算之间的逻辑桥梁。
+
+代码~\ref{lst:encoding} 给出了编码模块的核心实现。Base64 编解码直接调用标准库 \texttt{base64}，并在解码失败时统一抛出 \texttt{CryptoServiceError}；UTF-8 编解码则通过 \texttt{encode}/\texttt{decode} 与十六进制互转，展示文本与字节序列之间的对应关系。
+
+\begin{lstlisting}[language=Python, caption={编码模块核心实现（app/crypto\_core/encoding\_module.py）}, label={lst:encoding}]
+def base64_encode(text: str) -> dict:
+    raw = text.encode("utf-8")
+    encoded = base64.b64encode(raw).decode("ascii")
+    return {"input": text, "output": encoded}
+
+
+def base64_decode(text: str) -> dict:
+    try:
+        decoded = b64_to_bytes(text).decode("utf-8")
+    except Exception as exc:
+        raise CryptoServiceError("invalid base64 or utf-8 input") from exc
+    return {"input": text, "output": decoded}
+
+
+def utf8_encode(text: str) -> dict:
+    raw = text.encode("utf-8")
+    return {
+        "input": text,
+        "hex": raw.hex(),
+        "bytes": list(raw),
+    }
+
+
+def utf8_decode(hex_text: str) -> dict:
+    try:
+        decoded = bytes.fromhex(hex_text).decode("utf-8")
+    except Exception as exc:
+        raise CryptoServiceError("invalid utf-8 hex input") from exc
+    return {"input": hex_text, "output": decoded}
+\end{lstlisting}
+
+编码模块的输入输出形式虽然相对简单，但其统一性对系统整体接口体验非常重要：平台将编码能力纳入统一 JSON 返回规范，使后续哈希、加密、签名模块都能建立在一致的数据表示基础上。表~\ref{tab:encoding-io} 展示了编码模块的主要输入输出设计。
+
+\begin{table}[H]
+  \centering
+  \caption{编码模块输入输出设计}
+  \label{tab:encoding-io}
+  \begin{tabular}{p{3.3cm}p{4.2cm}p{5.0cm}}
+    \toprule
+    接口 & 输入字段 & 输出字段 \\
+    \midrule
+    Base64 编码 & \texttt{text} & \texttt{input}, \texttt{output} \\
+    Base64 解码 & \texttt{text} & \texttt{input}, \texttt{output} \\
+    UTF-8 编码展示 & \texttt{text} & \texttt{input}, \texttt{hex}, \texttt{bytes} \\
+    UTF-8 解码 & \texttt{text}（十六进制串） & \texttt{input}, \texttt{output} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{哈希算法}
+哈希函数可以将任意长度输入映射为固定长度输出，输出结果通常被称为摘要。理想哈希函数应具备单向性、抗碰撞性和抗篡改检测能力。哈希函数广泛应用于密码存储、文件校验、数字签名预处理和消息完整性检测等场景\cite{fips1804,nist_sha3}。
+
+本项目实现了 SHA1、SHA256、SHA3-256 与 RIPEMD160 四种哈希算法。其中，SHA256 和 SHA3-256 适合作为现代推荐摘要算法进行展示；SHA1 和 RIPEMD160 则主要用于兼容性分析与算法对比说明\cite{ripemd160}。从系统设计角度看，引入多种哈希算法并不是单纯增加数量，而是为了让平台能够展示同一功能域下不同算法在输出长度、实现依赖和工程定位上的差异。这样一来，哈希章节就不只是理论说明，而同时承担了“统一接口下多算法比较”的实验任务。
+
+在工程实现上，项目通过统一的 \texttt{hash\_text} 函数接收输入文本与算法名称，根据算法标识选择对应摘要函数，再将结果以十六进制字符串形式返回。这样的封装减少了重复代码，并使接口层只需要决定路由与算法标签即可。
+
+从参数设计角度看，哈希模块统一采用“文本输入、十六进制输出”的形式，是因为摘要结果最适合用固定长度十六进制字符串进行比较和展示。若直接返回原始字节流，虽然更接近底层实现，但并不利于 Swagger、测试断言和论文截图。另一方面，本项目并未在哈希接口中增加“输出格式切换”“大小写切换”等附加参数，而是优先保证实验路径简单明确。这一选择反映出本项目的总体方法：当额外参数不会显著增强实验价值时，宁可保持接口克制，也不为了让功能“看起来更多”而增加使用复杂度。
+\begin{algorithm}[H]
+\caption{哈希摘要计算流程（以 SHA256 为代表）}
+\begin{algorithmic}[1]
+\Require 输入消息 $m$
+\Ensure 摘要值 $d$
+\State 将消息按 UTF-8 编码转换为字节流
+\State 根据目标算法初始化内部状态
+\State 对消息进行填充并划分为固定长度分组
+\For{每一个消息分组}
+    \State 执行压缩函数更新内部状态
+\EndFor
+\State 输出最终状态对应的十六进制摘要 $d$
+\end{algorithmic}
+\end{algorithm}
+
+从论文写作的角度看，哈希模块的重点不在于重新推导所有轮函数，而在于说明系统如何以统一方式组织多种哈希算法。项目通过一个统一入口函数接收算法标识，再分发到具体哈希实现，使接口层和算法层保持松耦合。这样做的直接优势是：增加新哈希算法时，只需在核心模块补充一种分支，而不需要重写整套路由和测试结构。
+
+代码~\ref{lst:hash} 给出了统一入口函数 \texttt{hash\_text} 的实现。可以看到，函数首先将输入文本编码为字节流，再根据 \texttt{algorithm} 参数分发到 \texttt{hashlib} 或 PyCryptodome 提供的具体摘要实现，最终统一返回十六进制字符串。
+
+\begin{lstlisting}[language=Python, caption={哈希模块核心实现（app/crypto\_core/hash\_module.py）}, label={lst:hash}]
+def hash_text(text: str, algorithm: str) -> dict:
+    data = text.encode("utf-8")
+    normalized = algorithm.lower()
+
+    if normalized == "sha1":
+        output = hashlib.sha1(data).hexdigest()
+    elif normalized == "sha256":
+        output = hashlib.sha256(data).hexdigest()
+    elif normalized == "sha3":
+        output = hashlib.sha3_256(data).hexdigest()
+    elif normalized == "ripemd160":
+        digest = RIPEMD160.new()
+        digest.update(data)
+        output = digest.hexdigest()
+    else:
+        raise CryptoServiceError(f"unsupported hash algorithm: {algorithm}")
+
+    return {"input": text, "output": output}
+\end{lstlisting}
+
+从实验平台的视角看，不同哈希算法最适合比较的并不是“谁更安全”这一抽象问题，而是输出长度、工程实现复杂度和性能表现。这种比较能够帮助读者迅速建立“算法选择与系统实现之间如何对应”的理解。表~\ref{tab:hash-compare} 汇总了当前平台中几种哈希算法的主要结果特征。
+
+\begin{table}[H]
+  \centering
+  \caption{哈希算法结果特征对比}
+  \label{tab:hash-compare}
+  \begin{tabular}{lp{3.2cm}p{3.8cm}p{3cm}}
+    \toprule
+    算法 & 输出长度（十六进制字符） & 典型用途 & 项目实现方式 \\
+    \midrule
+    SHA1 & 40 & 兼容性展示、基础摘要实验 & 标准库 hashlib \\
+    SHA256 & 64 & 推荐摘要、接口演示 & 标准库 hashlib \\
+    SHA3-256 & 64 & 新一代摘要算法展示 & 标准库 hashlib \\
+    RIPEMD160 & 40 & 兼容性分析与对比说明 & PyCryptodome \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{认证与派生}
+HMAC 是一种带密钥的消息认证机制，能够在哈希摘要的基础上引入共享密钥，提高对消息完整性与来源的验证能力\cite{rfc2104}。本项目实现了 HMAC-SHA1 和 HMAC-SHA256 两种方案。对于同一消息与密钥，系统输出稳定的十六进制摘要，便于测试与对比。从功能完整性角度看，将 HMAC 模块纳入平台非常重要，因为它使系统能够从“无密钥摘要”自然过渡到“带密钥认证”，从而让密码学功能谱系更加完整。
+
+在该模块中，参数选择的核心考虑是“少而必要”。HMAC 接口只保留 \texttt{text} 与 \texttt{key} 两个主要字段，因为这已经足以展示带密钥认证的基本思想；PBKDF2 则增加了 \texttt{salt}、\texttt{iterations} 与 \texttt{dklen} 三个关键字段，用于体现派生过程与安全开销之间的关系。尤其是 \texttt{iterations} 的引入，使 PBKDF2 不再只是一个黑盒派生函数，而能够在实验中明确体现“迭代次数越高，成本越高”的安全性设计思想。因此，这一模块的参数设计同时承担了功能输入与安全概念展示的双重作用。
+
+\begin{algorithm}[H]
+\caption{HMAC 计算流程}
+\begin{algorithmic}[1]
+\Require 消息 $m$，密钥 $k$
+\Ensure 认证码 $t$
+\State 若密钥长度超过分组长度，则先计算 $k \leftarrow H(k)$
+\State 若密钥长度不足分组长度，则使用零字节补齐
+\State 计算内部填充值 $ipad$ 与外部填充值 $opad$
+\State 计算中间摘要 $u = H((k \oplus ipad) \parallel m)$
+\State 计算最终认证码 $t = H((k \oplus opad) \parallel u)$
+\end{algorithmic}
+\end{algorithm}
+
+HMAC 的工程价值在于，它在普通哈希基础上加入密钥信息，从而使结果不仅能够检测内容是否被篡改，还能在一定程度上反映消息是否来自合法的共享密钥持有者。在实验平台中，HMAC 模块与纯哈希模块形成对照，有助于说明“摘要”和“认证码”之间的区别。
+
+代码~\ref{lst:hmac} 展示了 HMAC 模块的实现：函数依据 \texttt{algorithm} 参数选择 \texttt{hashlib.sha1} 或 \texttt{hashlib.sha256} 作为底层摘要函数，再调用标准库 \texttt{hmac.new} 完成带密钥的认证码计算。
+
+\begin{lstlisting}[language=Python, caption={HMAC 模块核心实现（app/crypto\_core/hmac\_module.py）}, label={lst:hmac}]
+def hmac_digest(text: str, key: str, algorithm: str) -> dict:
+    normalized = algorithm.lower()
+    if normalized == "sha1":
+        digestmod = hashlib.sha1
+        name = "HMAC-SHA1"
+    elif normalized == "sha256":
+        digestmod = hashlib.sha256
+        name = "HMAC-SHA256"
+    else:
+        raise CryptoServiceError(f"unsupported hmac algorithm: {algorithm}")
+
+    output = hmac.new(key.encode("utf-8"), text.encode("utf-8"), digestmod).hexdigest()
+    return {"algorithm": name, "input": text, "key": key, "output": output}
+\end{lstlisting}
+
+除了 HMAC 之外，平台还实现了 PBKDF2，用于从口令派生密码学密钥。其核心思想是在输入口令上加入盐值和多轮迭代，从而增加穷举攻击的代价\cite{rfc2898}。本项目中 PBKDF2 接口支持设置口令、盐值、迭代次数与导出长度，并返回派生结果的十六进制表示。将 PBKDF2 纳入统一平台，意味着系统不仅能处理消息本身，还能处理“如何从口令获得密钥”这一更接近真实系统部署的问题。
+
+\begin{algorithm}[H]
+\caption{PBKDF2 密钥派生流程}
+\begin{algorithmic}[1]
+\Require 口令 $P$，盐值 $S$，迭代次数 $c$，输出长度 $dkLen$
+\Ensure 派生密钥 $DK$
+\State 令块计数器 $i \leftarrow 1$
+\While{$DK$ 的长度小于 $dkLen$}
+    \State 计算 $U_1 = PRF(P, S \parallel INT(i))$
+    \State 令 $T = U_1$
+    \For{$j = 2$ 到 $c$}
+        \State 计算 $U_j = PRF(P, U_{j-1})$
+        \State 更新 $T = T \oplus U_j$
+    \EndFor
+    \State 将 $T$ 追加到 $DK$
+    \State $i \leftarrow i + 1$
+\EndWhile
+\State 截断 $DK$ 到目标长度
+\end{algorithmic}
+\end{algorithm}
+
+PBKDF2 模块与加密模块不同，它不直接处理明文和密文，而是解决“如何从用户口令稳定地构造密钥”这一问题。在论文中引入该模块，可以体现系统对密码学基础设施的理解，而不仅仅停留在加密与解密本身。实验结果中 PBKDF2 延迟高于普通摘要函数，也符合其多轮迭代的设计初衷。
+
+代码~\ref{lst:pbkdf2} 给出了 PBKDF2 模块的实现，可以看到该模块直接复用标准库 \texttt{hashlib.pbkdf2\_hmac}，并将口令、盐值、迭代次数与导出长度一并回显，便于在接口响应中直观展示派生参数。
+
+\begin{lstlisting}[language=Python, caption={PBKDF2 模块核心实现（app/crypto\_core/pbkdf2\_module.py）}, label={lst:pbkdf2}]
+def pbkdf2_derive(password: str, salt: str, iterations: int, dklen: int) -> dict:
+    derived = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        iterations,
+        dklen,
+    )
+    return {
+        "password": password,
+        "salt": salt,
+        "iterations": iterations,
+        "dklen": dklen,
+        "output": derived.hex(),
+    }
+\end{lstlisting}
+
+从更完整的密码学工作流来看，PBKDF2 的存在使平台不再只讨论“消息如何被处理”，也开始讨论“密钥如何被构造”。对于许多真实系统来说，口令本身并不能直接拿来作为高质量密钥，而必须经过盐值扰动和多轮派生之后才能进入加密流程。因此，本模块虽然不像加解密那样直观，却补上了整个平台在密钥准备阶段的重要一环，也为后文的性能分析提供了一个很有代表性的高成本样本。
+
+综合来看，HMAC 和 PBKDF2 虽然不像加解密那样直观，但它们在真实系统中具有很高实用价值。通过将这两个模块纳入平台，项目的覆盖范围从“单纯加密解密”扩展到了“认证与密钥处理”，使平台更接近完整的密码学实验环境。为了提高文档可读性，图~\ref{fig:hmac-swagger} 展示了 HMAC-SHA256 接口在 Swagger 页面中的调用界面。该截图能够帮助读者理解：本系统并非只对加解密接口进行了展示，而是对认证与密钥派生类功能也提供了统一的接口化能力。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{02_hmac_sha256_endpoint.png}
+  \caption{HMAC-SHA256 接口 Swagger 页面}
+  \label{fig:hmac-swagger}
+\end{figure}
+
+\section{对称加密}
+本项目实现的对称加密算法包括 AES、SM4 和 RC6。三者均采用 CBC 模式与 PKCS7 填充，以保证不同算法在接口层的输入结构与输出结构尽量一致。统一的接口风格便于撰写测试、比较性能以及组织接口调用实验。对称加密章节在全文中具有核心地位，因为它既体现了密码算法实现的主体工作量，也最容易通过“输入明文、输出密文、再解密恢复”的方式形成可见实验闭环。
+
+AES 是应用最广泛的现代分组密码算法之一\cite{fips197}。本项目使用 PyCryptodome 完成 AES-CBC 的实现。加密接口接收明文、密钥与 IV，输出 Base64 密文；解密接口接收 Base64 密文、密钥与 IV，并恢复原始明文。由于 AES 参数较稳定、实现成熟，因此它在本平台中承担了“基准对称加密接口”的角色。
+
+\begin{algorithm}[H]
+\caption{AES-CBC 加密流程}
+\begin{algorithmic}[1]
+\Require 明文 $M$，密钥 $K$，初始向量 $IV$
+\Ensure Base64 密文 $C$
+\State 对 $M$ 进行 PKCS7 填充
+\State 将填充后的明文划分为 128 位分组 $M_1, M_2, \dots, M_n$
+\State 令 $C_0 \leftarrow IV$
+\For{$i = 1$ 到 $n$}
+    \State 计算 $X_i = M_i \oplus C_{i-1}$
+    \State 计算 $C_i = AES\_ENC(K, X_i)$
+\EndFor
+\State 拼接所有密文分组并进行 Base64 编码
+\end{algorithmic}
+\end{algorithm}
+
+AES 在本项目中承担了“标准参考实现”的角色：其一，AES 是现代对称加密体系中最常见的代表算法；其二，基于成熟库的实现能够保证输出正确性和接口稳定性；其三，AES 在 benchmark 中为 SM4 与 RC6 提供了性能对照基准，是后续性能与工程分析的重要参照。
+
+代码~\ref{lst:aes} 给出了 AES-CBC 模块的核心实现。\texttt{\_validate\_key\_iv} 负责校验密钥与初始向量长度是否符合 AES 规范，\texttt{aes\_encrypt} 与 \texttt{aes\_decrypt} 则分别基于 PyCryptodome 的 \texttt{AES.new} 完成加解密，并统一通过 \texttt{CryptoServiceError} 处理异常输入。
+
+\begin{lstlisting}[language=Python, caption={AES-CBC 核心实现（app/crypto\_core/aes\_module.py）}, label={lst:aes}]
+def _validate_key_iv(key: str, iv: str) -> tuple[bytes, bytes]:
+    key_bytes = key.encode("utf-8")
+    iv_bytes = iv.encode("utf-8")
+    if len(key_bytes) not in (16, 24, 32):
+        raise CryptoServiceError("AES key length must be 16, 24, or 32 bytes")
+    if len(iv_bytes) != 16:
+        raise CryptoServiceError("AES CBC IV length must be 16 bytes")
+    return key_bytes, iv_bytes
+
+
+def aes_encrypt(text: str, key: str, iv: str) -> dict:
+    key_bytes, iv_bytes = _validate_key_iv(key, iv)
+    cipher = AES.new(key_bytes, AES.MODE_CBC, iv_bytes)
+    ciphertext = cipher.encrypt(pkcs7_pad(text.encode("utf-8")))
+    return {
+        "mode": "CBC",
+        "padding": "PKCS7",
+        "plaintext": text,
+        "ciphertext": bytes_to_b64(ciphertext),
+    }
+
+
+def aes_decrypt(ciphertext: str, key: str, iv: str) -> dict:
+    key_bytes, iv_bytes = _validate_key_iv(key, iv)
+    try:
+        raw = b64_to_bytes(ciphertext)
+        cipher = AES.new(key_bytes, AES.MODE_CBC, iv_bytes)
+        plaintext = pkcs7_unpad(cipher.decrypt(raw)).decode("utf-8")
+    except CryptoServiceError:
+        raise
+    except Exception as exc:
+        raise CryptoServiceError("AES decrypt failed, check ciphertext/key/iv") from exc
+    return {
+        "mode": "CBC",
+        "padding": "PKCS7",
+        "ciphertext": ciphertext,
+        "plaintext": plaintext,
+    }
+\end{lstlisting}
+
+在参数选择上，本项目为 AES、SM4 与 RC6 统一采用了 \texttt{text}/\texttt{ciphertext}、\texttt{key} 与 \texttt{iv} 这样的接口结构，并默认使用 CBC 工作模式与 PKCS7 填充。选择 CBC 是因为它既能体现分组密码与初始向量之间的关系，又便于在实验中展示加密与解密的对应流程；选择 PKCS7 则是因为该填充方式规则明确，适用于不同长度明文，也便于在解密后稳定恢复原文。这种参数与模式组合兼顾了密码学概念的完整性与实现复杂度的可控性。
+
+值得注意的是，平台并未继续向外暴露更多工作模式选项，例如 ECB、CFB、OFB 或 GCM。这不是因为这些模式不重要，而是因为在当前系统范围内，同时引入过多模式会显著增加接口数量、测试矩阵和论文篇幅，却未必能成比例提升实验价值。当前实现优先保证“一个模式讲清楚、一条链路做完整”，这种克制式取舍更符合本项目以整体性为优先的设计原则。
+
+与 AES 相对应，SM4 是我国商用密码标准中的分组密码算法\cite{gmsm4}。为满足算法覆盖要求，本项目实现了 SM4 的轮函数、S 盒处理、轮密钥扩展及 CBC 封装逻辑。相较于 AES，SM4 的实现更强调结构可见性，更适合作为分组密码内部过程分析的对象。
+
+\begin{algorithm}[H]
+\caption{SM4-CBC 加密流程}
+\begin{algorithmic}[1]
+\Require 明文 $M$，密钥 $K$，初始向量 $IV$
+\Ensure Base64 密文 $C$
+\State 对 $M$ 进行 PKCS7 填充并划分为 128 位分组
+\State 根据系统参数和密钥扩展规则生成 32 轮轮密钥
+\State 令前一密文块 $P \leftarrow IV$
+\For{每一个明文分组 $M_i$}
+    \State 计算 $X_i = M_i \oplus P$
+    \State 执行 32 轮 SM4 变换得到密文块 $C_i$
+    \State 更新 $P \leftarrow C_i$
+\EndFor
+\State 输出所有密文分组的 Base64 编码结果
+\end{algorithmic}
+\end{algorithm}
+
+SM4 模块在项目中有两层意义：第一，它满足系统对典型国产密码算法的覆盖要求；第二，它使论文能够从“直接调库”上升到“解释算法轮结构和密钥扩展”的层面。尽管其性能不如经过底层优化的工业实现，但这种结构可见性正是展示实现深度的优势所在。
+
+SM4 模块比 AES 更适合承担“算法过程可见”的职责：其轮密钥扩展、S 盒替换和线性变换均明确出现在项目实现中，论文可围绕这些过程讨论输入块如何逐轮演化，使分析从“接口跑通”上升到“内部过程可分析”。SM4 在本项目中的作用因此不仅是补齐算法列表，也是可解释实现的代表。
+
+代码~\ref{lst:sm4} 给出了 SM4 模块中轮函数与加密主流程的核心实现（S 盒、$FK$、$CK$ 等常量表已在模块中预先定义，此处略去）。\texttt{\_round\_keys} 实现轮密钥扩展，\texttt{\_crypt\_block} 实现单个 128 位分组的 32 轮变换，\texttt{sm4\_encrypt} 则在此基础上完成 CBC 模式的分组迭代。
+
+\begin{lstlisting}[language=Python, caption={SM4-CBC 核心实现（app/crypto\_core/sm4\_module.py，常量表略）}, label={lst:sm4}]
+def _t_encrypt(value: int) -> int:
+    value = _tau(value)
+    return value ^ _rotl(value, 2) ^ _rotl(value, 10) ^ _rotl(value, 18) ^ _rotl(value, 24)
+
+
+def _t_key(value: int) -> int:
+    value = _tau(value)
+    return value ^ _rotl(value, 13) ^ _rotl(value, 23)
+
+
+def _round_keys(key: bytes) -> list[int]:
+    mk = [int.from_bytes(key[i * 4 : i * 4 + 4], "big") for i in range(4)]
+    k = [mk[i] ^ FK[i] for i in range(4)]
+    for i in range(32):
+        k.append(k[i] ^ _t_key(k[i + 1] ^ k[i + 2] ^ k[i + 3] ^ CK[i]))
+    return k[4:]
+
+
+def _crypt_block(block: bytes, round_keys: list[int]) -> bytes:
+    x = [int.from_bytes(block[i * 4 : i * 4 + 4], "big") for i in range(4)]
+    for i in range(32):
+        x.append(x[i] ^ _t_encrypt(x[i + 1] ^ x[i + 2] ^ x[i + 3] ^ round_keys[i]))
+    return b"".join(word.to_bytes(4, "big") for word in [x[35], x[34], x[33], x[32]])
+
+
+def sm4_encrypt(text: str, key: str, iv: str) -> dict:
+    key_bytes, iv_bytes = _validate_key_iv(key, iv)
+    round_keys = _round_keys(key_bytes)
+    data = pkcs7_pad(text.encode("utf-8"), 16)
+    previous = iv_bytes
+    output = []
+    for index in range(0, len(data), 16):
+        block = _xor_block(data[index : index + 16], previous)
+        encrypted = _crypt_block(block, round_keys)
+        output.append(encrypted)
+        previous = encrypted
+    return {"mode": "CBC", "padding": "PKCS7", "plaintext": text,
+            "ciphertext": bytes_to_b64(b"".join(output))}
+\end{lstlisting}
+
+RC6 是曾参与 AES 候选竞争的公开分组密码算法，特点在于基于字运算和数据相关循环移位\cite{rc6paper}。本项目给出了一个可解释的 RC6 实现，包括密钥扩展、分组加密、分组解密和 CBC 封装，便于在论文中说明算法工程化封装的方法。
+
+\begin{algorithm}[H]
+\caption{RC6-CBC 加密流程}
+\begin{algorithmic}[1]
+\Require 明文 $M$，密钥 $K$，初始向量 $IV$
+\Ensure Base64 密文 $C$
+\State 对明文执行 PKCS7 填充
+\State 根据 RC6 密钥扩展算法生成子密钥数组 $S$
+\State 将消息按 128 位分组，并令 $C_0 \leftarrow IV$
+\For{$i = 1$ 到 $n$}
+    \State 计算 $X_i = M_i \oplus C_{i-1}$
+    \State 对 $X_i$ 执行 RC6 轮函数，得到 $C_i$
+\EndFor
+\State 输出拼接后的密文并进行 Base64 编码
+\end{algorithmic}
+\end{algorithm}
+
+RC6 模块的意义主要体现在“算法多样性对比”上。与 AES 和 SM4 相比，RC6 更突出字运算、轮函数和数据相关循环移位的特点，因此有助于展示不同分组密码设计思路在工程实现上的差异。由于本项目中的 RC6 为可解释实现，其结果更适合被用于论文分析，而不是追求极限运行效率。
+
+代码~\ref{lst:rc6} 给出了 RC6 模块中密钥扩展与分组加密的核心实现。\texttt{\_key\_schedule} 按照 RC6 标准算法生成子密钥数组 $S$，\texttt{\_encrypt\_block} 则实现了基于字运算与数据相关循环移位的 20 轮加密变换，二者共同构成 \texttt{rc6\_encrypt} 的算法基础。
+
+\begin{lstlisting}[language=Python, caption={RC6-CBC 核心实现（app/crypto\_core/rc6\_module.py）}, label={lst:rc6}]
+def _key_schedule(key: bytes) -> list[int]:
+    c = max(1, (len(key) + WORD_BYTES - 1) // WORD_BYTES)
+    l_words = [0] * c
+    for index in range(len(key) - 1, -1, -1):
+        l_words[index // WORD_BYTES] = ((l_words[index // WORD_BYTES] << 8) + key[index]) & WORD_MASK
+
+    t = 2 * ROUNDS + 4
+    s_words = [P32]
+    for index in range(1, t):
+        s_words.append((s_words[index - 1] + Q32) & WORD_MASK)
+
+    a = b = i = j = 0
+    for _ in range(3 * max(c, t)):
+        a = s_words[i] = _rotl((s_words[i] + a + b) & WORD_MASK, 3)
+        b = l_words[j] = _rotl((l_words[j] + a + b) & WORD_MASK, (a + b) & 31)
+        i = (i + 1) % t
+        j = (j + 1) % c
+    return s_words
+
+
+def _encrypt_block(block: bytes, s_words: list[int]) -> bytes:
+    a, b, c, d = [int.from_bytes(block[i * 4 : i * 4 + 4], "little") for i in range(4)]
+    b = (b + s_words[0]) & WORD_MASK
+    d = (d + s_words[1]) & WORD_MASK
+    for i in range(1, ROUNDS + 1):
+        t = _rotl((b * ((2 * b + 1) & WORD_MASK)) & WORD_MASK, 5)
+        u = _rotl((d * ((2 * d + 1) & WORD_MASK)) & WORD_MASK, 5)
+        a = (_rotl(a ^ t, u) + s_words[2 * i]) & WORD_MASK
+        c = (_rotl(c ^ u, t) + s_words[2 * i + 1]) & WORD_MASK
+        a, b, c, d = b, c, d, a
+    a = (a + s_words[2 * ROUNDS + 2]) & WORD_MASK
+    c = (c + s_words[2 * ROUNDS + 3]) & WORD_MASK
+    return b"".join(word.to_bytes(4, "little") for word in [a, b, c, d])
+\end{lstlisting}
+
+RC6 的参数设计沿用了与 AES、SM4 相同的外部接口形式，其目的在于把“外部一致、内部不同”的平台思想真正落实下来。调用者在使用 RC6 时并不需要重新学习一套完全不同的参数组织方式，但在内部实现上，RC6 又能清楚地展示与 AES、SM4 不同的轮函数结构。正是这种“统一外壳下的多样内核”，使对称加密章节能够更自然地形成横向比较，而不是三个彼此孤立的小节。
+
+三个对称加密算法的接口均采用统一输入格式，即 \texttt{text}/\texttt{ciphertext}、\texttt{key} 与 \texttt{iv}。这使得测试代码可以复用，也使得第三方调用者能够快速理解不同算法之间的使用差异主要在于密钥长度和内部算法，而非接口结构。从横向比较角度看，AES、SM4 与 RC6 三者具有较强互补性。AES 的工程实现最成熟、性能最稳定；SM4 具有国密算法背景，适合作为国产密码标准示例；RC6 则适合展示字运算和轮函数封装思路。表~\ref{tab:symmetric-compare} 给出了三种算法在本项目中的横向比较。通过这样的横向组织方式，本章不只是介绍三种算法，更是在说明平台如何通过统一接口抽象支撑不同分组密码的并行实现与比较。
+
+\begin{table}[H]
+  \centering
+  \caption{对称加密算法横向比较}
+  \label{tab:symmetric-compare}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{2.0cm}p{1.6cm}p{2.6cm}p{2.8cm}p{3.6cm}}
+    \toprule
+    算法 & 分组长度 & 密钥长度 & 本项目工作模式 & 实现特点 \\
+    \midrule
+    AES & 128 bit & 128/192/256 bit & CBC + PKCS7 & 基于成熟密码库，性能稳定 \\
+    SM4 & 128 bit & 128 bit & CBC + PKCS7 & 具有国密背景，轮函数可见 \\
+    RC6 & 128 bit & 128/192/256 bit & CBC + PKCS7 & 可解释实现，便于说明轮结构 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{公钥与签名}
+RSA 是最经典的公钥密码算法之一，可用于密钥生成、加密解密以及数字签名\cite{rfc8017}。本项目实现了 RSA-1024 密钥生成、RSA-OAEP 加密解密以及 RSA-SHA1 签名验签流程。在演示时，用户可以先生成一组密钥，再使用公钥加密、私钥解密，或者使用私钥签名、公钥验签，较完整地体现公钥密码的使用链路。与前文的对称加密模块相比，本章更强调“密钥对、身份认证与签名闭环”这些公钥体制特有的能力。
+
+在参数选择方面，RSA 模块采用 PEM 形式导出密钥，并在接口层中将公钥、私钥、消息和签名材料都显式放入 JSON 字段。这种设计虽然会使请求体比哈希或对称加密更长，但它能直观体现公钥体制中“密钥材料本身也是输入对象”的特点。选择 OAEP 作为加密填充方式，则是因为其较普通裸 RSA 更符合现代语义安全要求，也更适合作为规范填充方式的示例。至于保留 RSA-1024 和 RSA-SHA1，则主要是考虑到任务覆盖与实现稳定性，并在论文中明确说明其现代安全边界，而不是将其包装为长期推荐配置。
+
+\begin{algorithm}[H]
+\caption{RSA-OAEP 加密与解密流程}
+\begin{algorithmic}[1]
+\Require 明文 $M$，公钥 $(n,e)$，私钥 $(n,d)$
+\Ensure 密文 $C$ 或恢复明文 $M'$
+\State 生成 RSA 密钥对并导出 PEM 表示
+\If{执行加密}
+    \State 使用 OAEP 填充规则处理明文 $M$
+    \State 计算 $C = M^e \bmod n$
+\Else
+    \State 读取 Base64 密文并恢复整数表示
+    \State 计算 $M' = C^d \bmod n$
+    \State 去除 OAEP 填充并恢复原文
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+RSA 在平台中的价值，不仅在于实现公钥加密本身，更在于展示“密钥对生成、加密、解密、签名、验签”这一整条链路。对于本文而言，这种链路完整性比单纯展示某个数学公式更有说服力，因为它表明系统已经将公钥密码从理论对象转化为可调用、可验证的工程模块。
+
+代码~\ref{lst:rsa} 给出了 RSA 模块中密钥生成、加密与签名验签的核心实现。函数 \texttt{generate\_rsa\_keypair} 基于 PyCryptodome 生成 1024 位密钥对并导出 PEM 格式。函数 \texttt{rsa\_encrypt} 使用 OAEP 填充完成公钥加密。函数 \texttt{rsa\_sha1\_sign} 与 \texttt{rsa\_sha1\_verify} 则分别基于 SHA1 摘要完成 PKCS\#1 v1.5 签名与验签。
+
+\begin{lstlisting}[language=Python, caption={RSA 核心实现（app/crypto\_core/rsa\_module.py）}, label={lst:rsa}]
+def generate_rsa_keypair(bits: int = 1024) -> dict:
+    if bits != 1024:
+        raise CryptoServiceError("first version only supports RSA-1024")
+    key = RSA.generate(bits)
+    return {
+        "bits": bits,
+        "private_key_pem": key.export_key().decode("ascii"),
+        "public_key_pem": key.publickey().export_key().decode("ascii"),
+    }
+
+
+def rsa_encrypt(plaintext: str, public_key_pem: str) -> dict:
+    try:
+        public_key = RSA.import_key(public_key_pem)
+        cipher = PKCS1_OAEP.new(public_key)
+        ciphertext = cipher.encrypt(plaintext.encode("utf-8"))
+    except Exception as exc:
+        raise CryptoServiceError("RSA encrypt failed, check public key and plaintext length") from exc
+    return {"plaintext": plaintext, "ciphertext": bytes_to_b64(ciphertext)}
+
+
+def rsa_sha1_sign(message: str, private_key_pem: str) -> dict:
+    try:
+        private_key = RSA.import_key(private_key_pem)
+        digest = SHA1.new(message.encode("utf-8"))
+        signature = pkcs1_15.new(private_key).sign(digest)
+    except Exception as exc:
+        raise CryptoServiceError("RSA-SHA1 sign failed, check private key") from exc
+    return {"message": message, "signature": bytes_to_b64(signature)}
+
+
+def rsa_sha1_verify(message: str, signature: str, public_key_pem: str) -> dict:
+    try:
+        public_key = RSA.import_key(public_key_pem)
+        digest = SHA1.new(message.encode("utf-8"))
+        pkcs1_15.new(public_key).verify(digest, b64_to_bytes(signature))
+        valid = True
+    except Exception:
+        valid = False
+    return {"message": message, "valid": valid}
+\end{lstlisting}
+
+在 RSA 之外，ECC 模块采用 secp160r1 曲线参数\cite{sec2}，输出私钥十六进制串以及公钥坐标。该模块为后续 ECDSA 签名验签提供基础，也使论文能够覆盖椭圆曲线密码的实验内容。把 ECC 与 ECDSA 放在同一章统一分析，可以更清楚地呈现“曲线参数 - 密钥生成 - 签名验签”这一逻辑链。
+
+\begin{algorithm}[H]
+\caption{ECC-160 密钥生成流程}
+\begin{algorithmic}[1]
+\Require 椭圆曲线参数 $(p,a,b,G,n,h)$
+\Ensure 私钥 $d$ 与公钥点 $Q$
+\State 在区间 $[1, n-1]$ 内随机生成私钥 $d$
+\State 计算公钥点 $Q = dG$
+\State 将 $d$ 转为十六进制字符串
+\State 将 $Q=(x,y)$ 表示为公钥坐标输出
+\end{algorithmic}
+\end{algorithm}
+
+ECC-160 模块是 ECDSA 的基础支持模块，论文中保留这部分既说明系统已覆盖椭圆曲线密码，也帮助读者理解公钥点、私钥标量和曲线参数之间的关系。虽然 secp160r1 不是现代生产环境推荐参数，但其结构展示价值依然较高。
+
+这里选择 secp160r1 的主要原因，是它具有足够典型的椭圆曲线结构，同时参数规模相对适中，便于在论文中展示坐标形式、私钥标量和签名结果。若直接采用更大参数曲线，虽然更贴近现代推荐做法，但会增加参数展示和结果阅读成本。因此，本项目对 ECC-160 的选择，本质上是一种“实验可解释性优先”的参数取舍。
+
+代码~\ref{lst:ecc} 给出了 ECC-160 模块中标量乘法与密钥生成的核心实现。\texttt{scalar\_mult} 采用“倍加”算法实现椭圆曲线点的标量乘法 $kG$，\texttt{generate\_ecc\_keypair} 在此基础上随机生成私钥标量并计算对应公钥点，二者共同构成本模块及后续 ECDSA 模块的数学基础。
+
+\begin{lstlisting}[language=Python, caption={ECC-160 核心实现（app/crypto\_core/ecc\_module.py）}, label={lst:ecc}]
+def scalar_mult(k: int, point: Point = None) -> Point:
+    if point is None:
+        point = (CURVE["gx"], CURVE["gy"])
+    if k % CURVE["n"] == 0 or point is None:
+        return None
+
+    result = None
+    addend = point
+    while k:
+        if k & 1:
+            result = _point_add(result, addend)
+        addend = _point_add(addend, addend)
+        k >>= 1
+    return result
+
+
+def generate_ecc_keypair() -> dict:
+    private_key = secrets.randbelow(CURVE["n"] - 1) + 1
+    public_key = scalar_mult(private_key)
+    if public_key is None:
+        raise CryptoServiceError("ECC key generation failed")
+    x, y = public_key
+    return {
+        "curve": CURVE["name"],
+        "private_key_hex": _hex160(private_key),
+        "public_key": {"x": _hex160(x), "y": _hex160(y)},
+    }
+\end{lstlisting}
+
+进一步地，ECDSA 是基于椭圆曲线离散对数问题的数字签名算法\cite{fips1864}。本项目实现了 ECDSA 密钥生成、签名与验签。签名接口接收消息和私钥，输出 $(r,s)$ 对；验签接口接收消息、签名与公钥，返回 \texttt{valid} 布尔值。通过该模块，系统可以展示“同一消息在公钥体系中如何完成认证”的完整过程。
+
+\begin{algorithm}[H]
+\caption{ECDSA 签名与验签流程}
+\begin{algorithmic}[1]
+\Require 消息 $m$，私钥 $d$，公钥点 $Q$
+\Ensure 签名 $(r,s)$ 或验签结果 $valid$
+\State 计算消息摘要整数 $z = H(m)$
+\If{执行签名}
+    \State 随机选择临时标量 $k$
+    \State 计算曲线点 $(x_1,y_1) = kG$
+    \State 令 $r = x_1 \bmod n$
+    \State 令 $s = k^{-1}(z + rd) \bmod n$
+\Else
+    \State 计算 $w = s^{-1} \bmod n$
+    \State 计算 $u_1 = zw \bmod n$，$u_2 = rw \bmod n$
+    \State 计算点 $X = u_1 G + u_2 Q$
+    \State 判断 $X_x \bmod n$ 是否等于 $r$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+ECDSA 模块使本项目从“实现加密与摘要”进一步提升到了“实现认证与不可否认性”层面。签名和验签的存在，使平台不仅能够处理机密性问题，还能够讨论消息来源可信性和完整性证明，从而使系统的密码学覆盖面更加完整。
+
+从实现细节上看，ECDSA 模块最能体现公钥密码与摘要函数之间的耦合关系。签名前需要先对消息求摘要，再在曲线上结合私钥与随机标量生成 $(r,s)$；验签时则需同时使用消息摘要、公钥点和签名值完成一致性验证。正因为其流程跨越“哈希 - 曲线运算 - 签名表示 - 验签判断”多个层次，ECDSA 也成为本项目中最适合用来展示“多模块协同”的算法之一。它让整个平台不再只是若干孤立能力的集合，而形成了跨模块联动的真实密码学工作流。
+
+代码~\ref{lst:ecdsa} 给出了 ECDSA 签名与验签的核心实现。\texttt{ecdsa\_sign} 对消息计算 SHA1 摘要后，随机选择临时标量 $k$ 并结合私钥计算签名 $(r,s)$；\texttt{ecdsa\_verify} 则利用公钥点与签名值重新计算曲线点，并比较其横坐标与 $r$ 是否一致，从而得到布尔型验签结果。
+
+\begin{lstlisting}[language=Python, caption={ECDSA 核心实现（app/crypto\_core/ecdsa\_module.py）}, label={lst:ecdsa}]
+def ecdsa_sign(message: str, private_key_hex: str) -> dict:
+    private_key = parse_private_key(private_key_hex)
+    n = CURVE["n"]
+    z = _hash_to_int(message)
+
+    for _ in range(128):
+        k = secrets.randbelow(n - 1) + 1
+        point = scalar_mult(k)
+        if point is None:
+            continue
+        r = point[0] % n
+        if r == 0:
+            continue
+        s = (_inverse(k, n) * (z + r * private_key)) % n
+        if s != 0:
+            return {
+                "curve": CURVE["name"],
+                "hash": "SHA1",
+                "message": message,
+                "signature": {"r": f"{r:040x}", "s": f"{s:040x}"},
+            }
+
+    raise CryptoServiceError("ECDSA sign failed")
+
+
+def ecdsa_verify(message: str, signature: dict, public_key: dict) -> dict:
+    r = int(signature["r"], 16)
+    s = int(signature["s"], 16)
+    n = CURVE["n"]
+    if not (1 <= r < n and 1 <= s < n):
+        return {"curve": CURVE["name"], "hash": "SHA1", "message": message, "valid": False}
+
+    q = parse_public_key(public_key)
+    z = _hash_to_int(message)
+    w = _inverse(s, n)
+    u1, u2 = (z * w) % n, (r * w) % n
+    point = _point_add(scalar_mult(u1), scalar_mult(u2, q))
+    valid = point is not None and point[0] % n == r
+    return {"curve": CURVE["name"], "hash": "SHA1", "message": message, "valid": valid}
+\end{lstlisting}
+
+公钥密码与数字签名模块在实验平台中的作用更多体现在“能力链路完整性”上：平台不仅展示对称加密和哈希，还展示密钥生成、公私钥分离、签名验签以及曲线参数等更接近真实密码体系的内容。表~\ref{tab:pk-compare} 对当前实现的公钥与签名能力进行了汇总。
+
+\begin{table}[H]
+  \centering
+  \caption{公钥与签名模块能力汇总}
+  \label{tab:pk-compare}
+  \begin{tabular}{p{2.6cm}p{4.2cm}p{5.0cm}}
+    \toprule
+    模块 & 已实现能力 & 论文中的展示重点 \\
+    \midrule
+    RSA-1024 & 密钥生成、加密、解密、签名、验签 & 完整公钥密码调用链路 \\
+    ECC-160 & 密钥生成、曲线参数输出 & 椭圆曲线域参数与密钥形式 \\
+    ECDSA & 密钥生成、签名、验签 & 曲线签名体系与 \texttt{valid} 验证结果 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+需要指出的是，RSA-1024、SHA1 与 160 位椭圆曲线参数在现代生产系统中已不属于推荐安全强度。本项目保留这些算法和参数，是为了覆盖既定算法范围和体现基础原理，而不是将其作为生产级默认方案。该点将在后文安全性分析部分进一步讨论。本章除了算法流程说明之外，也承担了明确区分“受控实验实现”与“生产环境默认安全配置”之间边界的任务，使整篇报告的专业判断更完整。
+
+\chapter{接口调用设计与实现}
+\section{接口设计原则与文档组织}
+本项目的接口设计遵循以下原则：
+\begin{enumerate}[label=\arabic*.]
+  \item 同类算法采用统一路径风格，便于记忆与维护；
+  \item 请求参数结构清晰，便于 Swagger 自动展示；
+  \item 返回格式统一，便于第三方程序解析；
+  \item 错误信息明确，便于调试并验证异常处理能力。
+\end{enumerate}
+
+虽然平台提供的接口总数较多，但在论文正文中，更适合挑选具有代表性的接口进行重点展示。表~\ref{tab:api-representative} 给出了每类功能中最具代表性的路由，用于说明整体接口设计风格。
+
+\begin{table}[H]
+  \centering
+  \caption{代表性接口清单}
+  \label{tab:api-representative}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{p{2.4cm}p{6.0cm}p{4.0cm}}
+    \toprule
+    功能域 & 代表接口 & 说明 \\
+    \midrule
+    编码 & \texttt{/api/encoding/base64/decode} & 展示字符串与二进制表示转换 \\
+    哈希 & \texttt{/api/hash/sha256} & 展示典型摘要接口 \\
+    认证 & \texttt{/api/mac/hmac-sha256} & 展示消息认证码计算 \\
+    密钥派生 & \texttt{/api/kdf/pbkdf2} & 展示口令派生过程 \\
+    对称加密 & \texttt{/api/symmetric/aes/encrypt} & 展示明文到密文的标准调用 \\
+    公钥密码 & \texttt{/api/rsa/generate} & 展示密钥生成能力 \\
+    数字签名 & \texttt{/api/ecdsa/verify} & 展示签名验签结果 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Swagger 文档总览}
+图~\ref{fig:swagger-overview} 展示了系统在 Swagger 页面中的总体结构。可以看到，接口被划分为 \texttt{default}、\texttt{encoding}、\texttt{hash-mac-kdf}、\texttt{symmetric} 和 \texttt{public-key} 等分组，便于调用方按功能浏览。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{01_swagger_overview.png}
+  \caption{Swagger 文档总览页面}
+  \label{fig:swagger-overview}
+\end{figure}
+
+该图的价值在于证明系统已经具备统一接口文档视图，而不是若干彼此孤立的脚本文件。从论文呈现角度看，这张图建立了整个平台的“可调用性”基础，也为后续展示单个接口执行结果提供了总览背景。
+在操作流程上，用户首先启动本地 FastAPI 服务，然后访问 \texttt{/docs} 页面，即可看到按照功能域自动生成的接口目录。调用者不需要额外编写前端页面，只需在 Swagger 中展开对应分组，就能够继续进入具体接口的参数填写和执行步骤。
+
+\section{分组展示、典型调用与异常处理}
+图~\ref{fig:hash-section} 和图~\ref{fig:symmetric-section} 分别展示了哈希/消息认证/密钥派生分组以及对称加密分组。分组后的结构有助于在论文中清晰展示系统的模块边界，也符合本系统“按功能组织算法”的工程思路。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{03_hash_mac_kdf_section.png}
+  \caption{哈希、消息认证与密钥派生接口分组}
+  \label{fig:hash-section}
+\end{figure}
+
+从该图可以看出，哈希、消息认证和密钥派生三类接口被归入同一功能域，这是因为它们都与“消息处理”或“密钥生成”密切相关，而不是直接处理密文和明文。这样的组织方式体现了平台在接口设计阶段已经考虑了语义上的聚合关系，而不是简单按文件拆分。
+对应的操作流程是：进入 Swagger 总览页后，先展开 \texttt{hash-mac-kdf} 分组，再根据需要选择 SHA、HMAC 或 PBKDF2 接口，点击 \texttt{Try it out} 后填写文本、密钥、盐值等参数，最后通过 \texttt{Execute} 直接观察响应结果。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{04_symmetric_section.png}
+  \caption{对称加密接口分组}
+  \label{fig:symmetric-section}
+\end{figure}
+
+该图展示了 AES、SM4 和 RC6 的接口在同一分组中被统一呈现。这种布局能够非常直观地说明：虽然底层算法不同，但系统在接口抽象层面对它们进行了统一，从而为测试复用和性能比较创造了条件。
+其操作流程与上一组保持一致：调用者进入 \texttt{symmetric} 分组后，先选择目标算法，再根据是加密还是解密决定填写明文或密文，随后输入密钥与初始向量，执行后即可得到密文或恢复后的明文结果。
+为了避免把不同算法的调用结果简单堆叠在一起，本文将典型接口执行页面逐一展开说明。这样处理有两个目的：一是让每张图都承担清晰的论证作用，二是使论文行文更加接近“实验现象逐项分析”的规范写法。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{07_sha256_execute.png}
+  \caption{SHA256 接口执行结果}
+  \label{fig:sha256-exec}
+\end{figure}
+
+该图展示了 SHA256 接口从输入文本到返回摘要的完整执行过程。其重要性在于，它用最简单的例子证明了统一返回格式的正确性，也为本文“算法功能可见”这一论点提供了最直观证据。
+该图对应的具体操作流程为：展开 \texttt{/api/hash/sha256} 接口，点击 \texttt{Try it out}，在请求体中输入测试文本，例如 \texttt{hello}，然后点击 \texttt{Execute}。系统会返回统一格式的 JSON 结果，其中包含算法名称、原始输入以及十六进制摘要输出。
+
+在完成摘要类接口展示之后，下面进一步转入对称加密流程的展示。与单向摘要不同，加密接口不仅需要处理输入文本，还需要同时处理密钥与初始向量，因此其操作链条更长，也更适合作为平台“可调用、可见、可验证”特性的代表性实验。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{05_aes_encrypt_request.png}
+  \caption{AES 加密接口请求参数}
+  \label{fig:aes-encrypt-req}
+\end{figure}
+
+该图重点展示了 AES 加密时所需的参数结构，包括明文、密钥和初始向量。对于论文写作来说，这张图说明平台不仅提供了接口名称，还明确规定了输入语义和参数边界，从而具备较强的工程规范性。
+在操作上，用户需要展开 \texttt{/api/symmetric/aes/encrypt} 接口，输入明文 \texttt{text}、长度合法的 \texttt{key} 以及 16 字节的 \texttt{iv}。参数填写过程体现了系统对密码学参数边界的要求，这张图也因此同时反映了界面操作与接口规范。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{06_aes_encrypt_response.png}
+ \caption{AES 加密接口返回结果}
+  \label{fig:aes-encrypt-res}
+\end{figure}
+
+该图对应 AES 加密后的返回结果，重点在于展示 Base64 密文以及统一响应字段。把这张图和上一张图分开说明，可以更清楚地体现“输入参数设计”和“输出结果设计”是两个不同的工程关注点。
+这一结果来自上一张图中的请求执行之后。用户点击 \texttt{Execute} 后，系统完成 PKCS7 填充、CBC 模式加密和 Base64 编码，并将最终密文放入统一的 \texttt{data} 字段中返回。通过把请求图和响应图分开，读者可以完整看到一次加密调用的前后过程。
+
+仅有加密结果还不足以构成完整实验闭环，因此下一步自然转入解密流程。通过把刚刚得到的密文重新送回解密接口，可以直接验证平台中的对称加密模块是否满足“加密后可恢复原文”的基本正确性要求。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{08_aes_decrypt_request.png}
+  \caption{AES 解密接口请求参数}
+  \label{fig:aes-decrypt-req}
+\end{figure}
+
+该图展示了 AES 解密时所需的输入结构，即密文、密钥与初始向量。与加密请求图形成对照后可以发现，本平台在加解密接口命名、字段设计和参数组织上保持了严格对称，这种对称性有助于减少调用方理解成本，也让测试脚本更容易复用。
+其操作流程为：将上一轮加密结果中的 Base64 密文复制到 \texttt{ciphertext} 字段，再填入与加密阶段相同的密钥和初始向量，随后执行解密接口。按照这一流程，用户能够验证加密输出是否能够被正确恢复为原始明文。
+
+在 AES 这条最标准的调用链展示完成之后，下面继续转入 SM4 与 RC6 两种实现。这样安排的目的，是先用最熟悉的算法建立读者对接口使用方式的理解，再去观察同一接口抽象如何平滑扩展到其他分组密码。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{09_sm4_encrypt_request.png}
+  \caption{SM4 加密接口执行页面}
+  \label{fig:sm4-encrypt}
+\end{figure}
+
+该图体现了国产分组密码 SM4 已经被纳入与 AES 相同的接口体系中。对于论文论证来说，这张图非常重要，因为它说明项目并不是只完成了“主流现成算法”的封装，还进一步覆盖了国密算法模块。
+在实际操作中，调用者进入 \texttt{/api/symmetric/sm4/encrypt} 接口，按照与 AES 基本一致的方式填写明文、密钥和初始向量，然后执行接口。该图所展示的流程说明了平台在接口层面对不同分组密码采取了统一交互模式，从而降低了学习和测试成本。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{10_rc6_encrypt_request.png}
+  \caption{RC6 加密接口执行页面}
+  \label{fig:rc6-encrypt}
+\end{figure}
+
+该图展示了 RC6 可解释实现已经具备与其他对称加密算法相同的调用方式。RC6 的引入使平台在算法谱系上更丰富，也使论文能够从工程抽象角度比较三类分组密码在接口统一性下的差异与共性。
+其操作流程同样遵循“选择接口 - 填写明文、密钥、初始向量 - 执行请求 - 查看响应”的步骤：即便 RC6 的底层实现方式与 AES、SM4 不同，调用者仍能获得一致的实验体验，这正是统一接口设计的直接体现。
+
+完成对称加密部分后，实验链路从共享密钥体制转向公钥密码体制。与前面的接口相比，公钥相关操作不再强调同一密钥的收发双方共享，而是强调密钥对生成、公钥使用和签名验签等更复杂的调用关系。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{11_rsa_generate_response.png}
+  \caption{RSA 密钥生成接口返回结果}
+  \label{fig:rsa-generate}
+\end{figure}
+
+该图说明平台已经能够生成标准 PEM 形式的 RSA 公钥和私钥。对于本文而言，这不仅是功能实现的证明，也意味着后续的 RSA 加密、解密、签名和验签接口均建立在真实生成的密钥对基础上，而不是静态示例数据。
+这张图对应的操作流程较为简单：调用者只需展开 \texttt{/api/rsa/generate} 接口并直接执行，系统就会在后台生成一对 RSA 密钥，并将 PEM 文本形式的公钥和私钥返回给用户。后续所有 RSA 相关实验，都可以基于这一对密钥继续展开。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{12_rsa_encrypt_request.png}
+ \caption{RSA 加密接口请求参数}
+  \label{fig:rsa-encrypt-req}
+\end{figure}
+
+该图展示了 RSA 加密接口的输入形式，即明文与公钥。这张图的重要性在于，它体现了公钥密码接口与对称加密接口在输入结构上的差异，从而帮助读者理解不同密码体制在工程接口层面的表现差别。
+具体操作为：先执行 RSA 密钥生成接口，复制返回结果中的公钥字段，再将待加密明文与公钥一起填入 \texttt{/api/rsa/encrypt} 接口，最后点击执行。通过这个过程，读者可以直接观察公钥密码在接口层面与对称加密“共享密钥输入”模式的不同。
+
+在 RSA 中，密钥生成和加密只是第一层能力展示。为了使公钥模块的实验链路完整，下面继续通过验签接口展示其认证能力，从而把“保密通信”和“身份验证”两个维度都纳入同一章的实验叙述。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{13_rsa_verify_request.png}
+  \caption{RSA 验签接口执行页面}
+  \label{fig:rsa-verify}
+\end{figure}
+
+该图进一步证明 RSA 模块并不止步于加密与解密，而是完整覆盖了签名与验签能力。把它放入正文之后，RSA 模块在论文中就形成了“密钥生成 - 加密 - 验签”的链式展示结构，更有利于体现平台的完整性。
+对应的操作流程是：先生成 RSA 密钥对，再使用私钥对消息进行签名，随后把消息、公钥和签名结果一并提交给 \texttt{/api/rsa/verify} 接口。只有当三者匹配时，系统才会返回验证成功结果，因此该图也是签名链路闭环的重要证明。
+
+如果说 RSA 展示的是传统公钥体系，那么接下来的 ECC 与 ECDSA 则展示了椭圆曲线体系下的密钥与签名流程。将两者连续呈现，可以让读者更自然地看到两种公钥思路在接口层面的共同点与差异。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{14_ecc_generate_response.png}
+ \caption{ECC-160 密钥生成接口返回结果}
+  \label{fig:ecc-generate}
+\end{figure}
+
+该图说明 ECC 模块已经能够输出私钥十六进制表示和公钥点坐标。相比 RSA 直接输出 PEM 文本，ECC 的展示形式更能凸显椭圆曲线密码的数学结构特征，因此这张图在论文中兼具工程和原理展示双重意义。
+在操作流程上，用户进入 \texttt{/api/ecc/generate} 接口后直接执行即可。系统会返回私钥十六进制串以及公钥点坐标，调用者随后可以将这些结果用于曲线签名或论文中的参数分析，因此这张图也承担了“后续实验输入来源”的作用。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{15_ecdsa_generate_response.png}
+  \caption{ECDSA 密钥生成接口返回结果}
+  \label{fig:ecdsa-generate}
+\end{figure}
+
+该图展示了 ECDSA 所依赖的密钥材料已经能够由系统直接生成。它与 ECC 密钥生成图共同说明：本项目在椭圆曲线相关功能上不是孤立实现一个签名接口，而是构建了从密钥生成到签名验签的完整实验链路。
+其操作步骤为：展开 \texttt{/api/ecdsa/generate} 接口并执行，系统生成曲线私钥和公钥，然后将生成结果返回给调用者。后续签名与验签所需参数均可由该步骤直接提供，因此该图是椭圆曲线签名实验的起点。
+
+在获得椭圆曲线密钥之后，后续两张图依次对应签名与验签两个步骤。这样的排列顺序与真实调用流程保持一致，也使本章的图示结构从“独立截图集合”转变为“按实验顺序展开的接口调用链”。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{16_ecdsa_sign_request.png}
+  \caption{ECDSA 签名接口执行结果}
+  \label{fig:ecdsa-sign}
+\end{figure}
+
+这张图展示了 ECDSA 签名结果中 $(r,s)$ 对的返回形式，直接证明系统已经完成了曲线签名流程的工程封装。对论文来说，这意味着项目不只是“实现了公钥加密”，而是进一步实现了完整的数字签名能力。
+对应操作为：先生成 ECDSA 密钥，再将待签名消息和私钥填入 \texttt{/api/ecdsa/sign} 接口，执行后获得签名结果中的 $(r,s)$ 两个分量。由于这两个值随后还会进入验签流程，因此该图不仅展示了结果，也反映了签名数据如何在系统内部流转。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{17_ecdsa_verify_request.png}
+  \caption{ECDSA 验签接口执行结果}
+  \label{fig:ecdsa-verify}
+\end{figure}
+
+该图进一步展示验签结果中的 \texttt{valid=true}。从实验论证角度看，这张图与签名结果图共同构成一个闭环，证明平台不仅能生成签名，还能完成签名正确性的验证，这是数字签名模块最关键的可见证据。
+其操作流程为：把上一阶段得到的消息、签名结果以及对应公钥填入 \texttt{/api/ecdsa/verify} 接口并执行。若签名未被篡改且公钥匹配，系统返回 \texttt{valid=true}；若任一参数被修改，则验签失败。正因为如此，这张图最能说明数字签名模块的完整性。
+
+在展示完成功路径之后，最后有必要转入异常输入场景。因为一个真正完整的实验平台不应只在理想参数下工作，还应当在输入非法、参数不满足约束时给出稳定且可解释的反馈。
+完整的接口验证不仅需要成功路径展示，还应体现异常输入下的行为。图~\ref{fig:base64-error} 展示了 Base64 解码错误输入的处理结果，图~\ref{fig:aes-key-error} 展示了 AES 密钥长度错误时的统一错误返回。可以看到，系统能够返回 \texttt{code=400}，并给出清晰的错误信息。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{19_base64_decode_error.png}
+  \caption{Base64 解码异常输入返回结果}
+  \label{fig:base64-error}
+\end{figure}
+
+该图证明系统在遇到非法 Base64 串时能够返回统一错误码和明确错误信息，而不是直接崩溃。异常处理截图具有重要分析价值，因为它体现了系统设计考虑了非理想输入场景。
+在操作流程上，用户故意向 \texttt{/api/encoding/base64/decode} 接口输入一个不满足 Base64 语法的字符串，然后执行请求。系统不会尝试继续解析，而是立即进入异常处理逻辑并返回 \texttt{code=400}，这也说明平台不仅测试了正确输入，还显式验证了错误路径。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{20_aes_key_length_error.png}
+  \caption{AES 密钥长度异常返回结果}
+  \label{fig:aes-key-error}
+\end{figure}
+
+与 Base64 错误图相比，该图进一步体现了业务规则级别的校验能力：系统不仅检查 JSON 结构是否存在，还会检查密码学参数是否满足算法要求，使异常处理更具工程专业性。
+其具体操作流程是：在 \texttt{/api/symmetric/aes/encrypt} 接口中填入长度不符合要求的密钥，例如过短字符串，然后保持其他参数正常并执行请求。系统在进入实际加密前先检查密钥长度，发现不合法后直接返回错误结果，这体现了密码学参数校验先于核心算法执行的设计原则。
+
+\chapter{系统测试与性能分析}
+\section{测试设计、覆盖情况与基准方案}
+本项目测试主要包括三类：其一为单元测试，用于验证算法函数的正确性；其二为接口测试，用于验证路由、参数校验、统一返回格式和业务结果；其三为异常测试，用于验证错误输入下的返回行为是否符合预期。通过上述三类测试，可以从逻辑正确性和接口完整性两个角度验证系统。
+
+这种测试组织方式对应“由内到外”的验证路径：单元测试回答“算法本身是否成立”，接口测试回答“算法是否被正确封装为服务能力”，异常测试回答“系统在输入不理想时是否仍能保持可控输出”。这种递进关系使测试章节形成了一条较为完整的验证链，也是本章结论可信性的关键来源。
+
+为了使测试结论更有说服力，本项目刻意避免只展示成功样例，而是同时纳入错误路径与边界路径。对于密码算法平台而言，错误输入并非偶然噪声，而是接口语义的一部分。例如，Base64 解码面对非法字符时是否能稳定返回 \texttt{code=400}，AES 在密钥长度不符时是否能明确提示错误，都会直接影响第三方调用体验。正因如此，本项目把异常处理也放进测试框架统一验证，使“失败如何被表达”成为实验设计的一个正式维度。
+
+\begin{table}[H]
+  \centering
+  \caption{测试内容设计矩阵}
+  \label{tab:test-matrix}
+  \begin{tabular}{p{2.8cm}p{4.0cm}p{5.0cm}}
+    \toprule
+    测试类型 & 覆盖对象 & 主要验证点 \\
+    \midrule
+    单元测试 & 各算法核心函数 & 加解密一致性、摘要长度、签名验签正确性 \\
+    接口测试 & 28 个主要路由 & 路由可用、参数校验、统一返回格式 \\
+    异常测试 & Base64、AES 等典型错误路径 & \texttt{code=400} 与错误提示正确性 \\
+    基准测试 & 典型接口批量调用 & 平均延迟、波动范围、成功率 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{test_flow.png}
+  \caption{系统测试与分析流程图}
+  \label{fig:test-flow}
+\end{figure}
+
+图~\ref{fig:test-flow} 展示了本项目测试与分析的完整流程，分为四个阶段。第一阶段为测试准备，包括设计正常与异常两类测试用例、准备明文/密钥/IV 等多规模测试数据，以及搭建 FastAPI 服务与测试脚本运行环境。第二阶段为功能测试，通过 pytest 自动化执行接口用例，测试结果若通过则生成覆盖率统计报告，若失败则定位到参数校验、路由或算法实现层进行修复，再重新执行。第三阶段为性能测试，针对多算法、多输入规模制定基准方案，批量调用接口并采集平均延迟、波动范围与成功率等指标，进行延迟分析、吞吐量分析与稳定性分析。第四阶段为结果输出与可视化，将原始数据保存为 CSV 文件，绘制延迟与成功率等图表，撰写分析结论，并最终输出 PDF 论文。当前 pytest 对主要接口实现了较高覆盖。测试文件中包含对 28 个主要接口路径的覆盖检查，并分别对编码、哈希、HMAC、PBKDF2、AES、SM4、RC6、RSA、ECC 与 ECDSA 的成功路径进行了验证，同时也补充了错误路径断言。图~\ref{fig:pytest-pass} 展示了当前全量测试通过的终端结果。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{18_pytest_all_passed.png}
+  \caption{pytest 全量测试通过结果}
+  \label{fig:pytest-pass}
+\end{figure}
+
+该图表明当前自动化测试已经跑通，并且系统在统一测试框架下得到了整体验证。对于本文而言，这张图的意义在于把”代码层实现完成”提升为”经过自动化验证的实现完成”。需要说明的是，图中显示的 26 是 pytest 测试函数的数量，而非接口数量：其中多数测试函数针对同一功能域内的多个接口进行组合验证，另设有 \texttt{test\_endpoint\_count\_coverage} 一项专门检查路由总数，二者共同确保 26 个测试函数能够覆盖全部 28 个主要路由。
+从操作流程看，开发者只需在项目根目录执行 \texttt{pytest} 命令，系统便会自动运行各算法模块和接口层的测试用例，最终输出通过数量和耗时。将这一流程写入图示说明，可以表明测试结果具有可复现性，而不是一次性的人工截图。
+为了更系统地分析系统运行特征，本项目额外编写了 \texttt{scripts/batch\_benchmark.py} 脚本。该脚本基于 FastAPI TestClient 直接对本地接口进行批量调用，不依赖额外启动浏览器或单独部署服务。脚本会生成如下结果：
+\begin{itemize}
+  \item 原始记录：\texttt{report/tables/benchmark/benchmark\_raw\_results.csv}
+  \item 汇总结果：\texttt{report/tables/benchmark/benchmark\_summary.csv}
+  \item 图表文件：\texttt{report/images/benchmark/} 目录下的 PNG 文件
+\end{itemize}
+
+本次 benchmark 的设计参数较为克制，主要用于受控实验中的横向比较而非极限性能压测。脚本默认对每个测试点进行 3 次预热和 8 次正式测量，输入规模以 16、64、256 与 1024 字节等典型长度为主。这样的设置能够在论文中较直观地反映不同算法在小、中、大三类输入下的响应特征。
+
+从实验设计逻辑上看，这里选择少量预热和多轮重复测量，是为了在既定时间与资源范围内尽量平衡稳定性和可执行性。若完全不做预热，初次调用造成的加载开销可能会干扰结果；若测量轮次过少，则难以反映平均水平；若测量轮次过多，又会让实验成本快速上升而收益有限。同样地，16、64、256、1024 字节这样的输入规模设置，也并非随机挑选，而是为了让图表能够同时覆盖短消息、中等消息和较长消息三类典型场景，从而观察不同算法随输入规模变化的趋势。
+
+图~\ref{fig:benchmark-run} 展示了批量基准脚本运行完成后的终端输出，说明系统已经成功生成原始 CSV、汇总 CSV 和图表文件。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{benchmark_run_output.png}
+  \caption{batch\_benchmark.py 运行完成终端输出}
+  \label{fig:benchmark-run}
+\end{figure}
+
+该图展示了基准测试脚本执行完成后生成的文件位置。它的作用不只是作为终端截图，而是证明整个平台具备“自动产出实验数据与图表”的能力，从而使论文中的性能分析不是主观描述，而是可追溯的数据结果。
+对应的操作流程为：在项目目录执行 \texttt{scripts/batch\_benchmark.py}，脚本依次调用各类代表性接口，记录多轮测量结果，并自动输出原始 CSV、汇总 CSV 和 PNG 图表，体现了完整的数据生产过程。
+\section{性能图表、关键结果与实验讨论}
+图~\ref{fig:avg-latency}、图~\ref{fig:scaling} 与图~\ref{fig:success-rate} 分别展示了各接口平均延迟、代表性算法延迟随输入规模变化的趋势，以及接口成功率统计结果。
+
+本节不只呈现图表本身，更关注如何从图表中提炼出可以支撑结论的实验解释。平均延迟图反映的是不同能力域在总体开销上的相对位置，规模变化图反映的是算法对输入长度变化的敏感程度，而成功率图则反映平台在当前输入集上的稳定性。三类图表共同构成了“快慢、增长、稳定”三个相互补充的观察维度。只有把这三个维度放在一起讨论，性能章节才不至于沦为简单的图片展示，而能够形成接近实验论文的分析结构。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{benchmark_avg_latency_by_endpoint.png}
+  \caption{各接口平均延迟对比图}
+  \label{fig:avg-latency}
+\end{figure}
+
+该图从宏观上呈现了所有主要接口的平均响应延迟。可以看到，RSA 密钥生成明显高于其他接口，而编码、哈希与 AES 等轻量操作的延迟较低。这种总体对比图适合用于说明不同密码学能力在工程开销上的层次差异。
+其生成流程是：基准测试脚本读取原始测量数据，按照接口名称分组求取平均延迟，再使用绘图库绘制柱状或折线对比图，是脚本自动统计并汇总的实验产物。
+
+从实验解释上看，RSA 密钥生成显著高于其他接口是一个合理结果，因为它需要完成大整数素性相关运算、模数构造以及密钥材料导出，而这些步骤本身就远比对称加密单轮处理更重。与之相比，哈希、Base64 和 AES 等操作之所以延迟较低，主要是因为它们要么是结构简单的线性处理，要么依赖成熟底层实现。平台当前得到的性能分布与算法计算复杂度保持一致，实验结果未出现明显违背常识的异常现象。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{benchmark_latency_scaling.png}
+  \caption{代表性算法随输入规模变化的延迟图}
+  \label{fig:scaling}
+\end{figure}
+
+该图强调输入规模变化对典型算法延迟的影响。与平均延迟图相比，它更适合说明“规模扩大后哪一类算法增长更快”。从结果上看，RC6 和 SM4 随输入变大呈现更明显的增长趋势，而哈希和 AES 的曲线相对平缓。
+在操作流程上，脚本会对同一算法分别构造 16、64、256、1024 字节等多组输入，再对这些输入重复测量并生成按规模排列的图线。正因为实验输入规模是预先分层设计的，这张图才能有效展示延迟随数据长度变化的趋势。
+
+这一结果可以从实现路径得到解释：AES 主要依赖成熟库，内部优化程度较高，因此在输入增长时曲线相对平缓；SM4 与 RC6 的部分处理逻辑保留在项目内实现中，随着消息长度增加，其分组处理成本会更明显地叠加到总延迟上。这张图因而不仅比较“算法本身”，也间接反映了“实现方式”对性能的影响，与前文的工程实现策略相呼应。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{benchmark_success_rate.png}
+  \caption{各接口成功率统计图}
+  \label{fig:success-rate}
+\end{figure}
+
+该图说明本次 benchmark 输入集下所有接口成功率均保持在 100\%。虽然成功率图在视觉上不如延迟图复杂，但它提供了另一个关键结论：平台在当前实验输入集下具有稳定性，而不是靠个别成功样例支撑结论。
+这一图表的生成方式与延迟图一致：脚本在多轮请求中统计每个接口的成功次数与总次数，再换算为成功率百分比进行可视化。加入这张图之后，性能分析就不只讨论“快不快”，也能够回答“稳不稳”这一更接近工程实践的问题。
+
+当然，也应当谨慎理解“100\% 成功率”这一结果的边界。这里的成功率只针对当前实验脚本构造的输入集合成立，它说明平台在受控样本下运行稳定，但并不能直接推导出系统在任意外部输入、任意并发强度或任意部署环境下都具有同样表现。因此，本节将成功率图解释为“受控实验稳定性证据”，而非面向大规模在线场景的服务级承诺。这样的边界说明有助于使实验结论更加严谨。
+根据汇总 CSV 数据，可以得到以下结论：
+\begin{enumerate}[label=\arabic*.]
+  \item 在所有被测接口中，RSA 密钥生成耗时最高，平均延迟约为 76.92 ms，且波动范围较大；
+  \item RSA 解密与 RSA 签名次之，平均延迟约为 7.92--8.35 ms；
+  \item PBKDF2 的平均延迟约为 2.48 ms，体现了多轮迭代对性能的影响；
+  \item 在对称加密算法中，AES 的延迟整体最低，SM4 与 RC6 随消息长度增长呈现更明显的开销增加；
+  \item 所有接口在当前基准测试中成功率均为 100\%，说明系统在测试输入集下运行稳定。
+\end{enumerate}
+
+表~\ref{tab:benchmark-key} 列出了部分关键接口的平均延迟结果，便于在论文文本中直接对比。
+
+\begin{table}[H]
+  \centering
+  \caption{关键接口平均延迟结果（单位：ms）}
+  \label{tab:benchmark-key}
+  \begin{tabular}{p{4.0cm}cc}
+    \toprule
+    接口名称 & 典型输入规模 & 平均延迟 \\
+    \midrule
+    RSA 密钥生成 & 1024 位密钥 & 76.9248 \\
+    RSA 解密 & 64 字节消息 & 7.9241 \\
+    RSA 签名 & 16 字节消息 & 8.3461 \\
+    PBKDF2 & 32 字节派生长度 & 2.4802 \\
+    ECDSA 验签 & 256 字节消息 & 4.1014 \\
+    AES 加密 & 1024 字节消息 & 0.7552 \\
+    SM4 加密 & 1024 字节消息 & 2.8182 \\
+    RC6 加密 & 1024 字节消息 & 2.1437 \\
+    SHA256 摘要 & 1024 字节消息 & 0.7462 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+从实验结果可以看出，项目整体性能符合受控实验平台的预期：哈希、编码和 AES 等操作开销较小；SM4 和 RC6 由于采用项目内可解释实现，在大消息规模下耗时更高；公钥密码与签名算法由于计算复杂度更高，延迟明显高于对称加密和哈希函数。这样的结果本身也反映了不同密码体制在工程上各自的典型特征。
+
+benchmark 结果与系统实现路径相吻合：使用成熟库封装的 AES、SHA256 与 RSA-OAEP 验签等操作表现稳定且波动较小；项目内自行实现的 SM4、RC6、ECC、ECDSA 等模块性能虽不及高优化底层库，但更便于解释算法轮函数、参数处理与工程封装思路。本项目的重点并不在于追求绝对性能，而在于形成“实现完整、接口可演示、结果可分析”的统一实验平台。
+
+\section{标准测试向量与跨实现验证}
+前文的单元测试主要验证“加密后能否正确解密”一类内部一致性，但并不能直接说明项目自行实现的算法在底层运算上是否与公开密码学标准的定义完全一致。为进一步增强代码正确性方面的证据，本项目新增了独立脚本 \texttt{scripts/verify\_test\_vectors.py}，绕开 HTTP 接口与字符串编码层，直接调用 \texttt{app/crypto\_core} 中的底层算法函数（如 SM4 的 \texttt{\_round\_keys}/\texttt{\_crypt\_block}、RC6 的 \texttt{\_key\_schedule}/\texttt{\_encrypt\_block}），对照公开标准测试向量或独立参考实现逐项核验，结果如表~\ref{tab:test-vectors} 所示，全部 10 项核验均通过。
+
+\begin{table}[H]
+  \centering
+  \caption{标准测试向量与跨实现验证结果}
+  \label{tab:test-vectors}
+  \begin{tabular}{p{7.2cm}p{5.0cm}c}
+    \toprule
+    验证项目 & 依据标准 / 方法 & 结果 \\
+    \midrule
+    SM4 单分组加密 & GB/T 32907--2016 附录A 示例1 & 通过 \\
+    AES-128 单分组加密 & NIST SP 800-38A F.1.1~\cite{fips197} & 通过 \\
+    RC6 单分组加密（全零密钥/分组） & 独立参考实现交叉验证 & 通过 \\
+    RC6 单分组加密（递增字节密钥/分组） & 独立参考实现交叉验证 & 通过 \\
+    secp160r1 基点 $G$ 满足曲线方程 & SEC 2 标准曲线参数~\cite{sec2} & 通过 \\
+    $(n-1)G+G=O$（验证基点阶与点加法实现） & SEC 2 标准曲线参数~\cite{sec2} & 通过 \\
+    SHA-1(\texttt{"abc"}) & FIPS 180-4~\cite{fips1804} & 通过 \\
+    SHA-256(\texttt{"abc"}) & FIPS 180-4~\cite{fips1804} & 通过 \\
+    RIPEMD-160(\texttt{"abc"}) & ISO/IEC 10118-3~\cite{ripemd160} & 通过 \\
+    SHA3-256(\texttt{"abc"}) & FIPS 202~\cite{nist_sha3} & 通过 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+其中最具说服力的是 SM4 的验证结果：将密钥与明文均取为 \texttt{0123456789abcdef\allowbreak fedcba9876543210}（GB/T 32907--2016 附录A 示例1 给出的标准用例），项目实现的密钥扩展与轮函数对该分组加密一次后得到的密文为 \texttt{681edf34d2\allowbreak 06965e86b3e94f536e4246}，与国家标准文本给出的期望值逐字节一致，说明项目自行实现的 SM4 S 盒变换、轮函数与密钥扩展均正确符合国家标准定义，而不只是“能够自行加解密互逆”。AES 部分取 NIST SP 800-38A 附录 F.1.1 给出的 AES-128 单分组示例，调用项目所依赖的 PyCryptodome 库进行加密，结果同样与标准给出的密文完全一致，说明项目所依赖的 AES 库实现满足 FIPS-197 标准~\cite{fips197}。
+
+对于 RC6，由于公开资料中可直接复用的标准测试向量较少，本项目采用了“双实现交叉验证”的方法：依据 RC6 算法说明独立编写一份变量组织方式、循环写法均不同的参考实现，分别对全零密钥/全零分组与递增字节密钥/分组两组输入进行加密，结果与项目实现逐字节一致。这种交叉验证方式虽然不直接对照官方测试向量，但能够有效发现因算法描述误读或实现笔误造成的错误，是密码学工程中常用的正确性核验手段。
+
+对于 ECC/ECDSA 模块，本项目依据 SEC 2 标准给出的 secp160r1 曲线域参数~\cite{sec2}，验证了基点 $G=(g_x,g_y)$ 满足曲线方程 $y^2 \equiv x^3+ax+b \pmod{p}$，并验证了 $(n-1)G+G=O$（即点加法运算在累加到基点阶数 $n$ 时正确返回无穷远点）。前者确认了项目中硬编码的曲线参数确实位于 secp160r1 曲线上，后者确认了点加法与倍点运算的实现与标准定义的基点阶数 $n$ 自洽，二者共同为 ECC/ECDSA 模块提供了独立于接口测试的参数与算法正确性证据。
+
+对于哈希算法，项目核对了 SHA-1、SHA-256、RIPEMD-160 对输入字符串 \texttt{"abc"} 的标准摘要值（分别依据 FIPS 180-4 与 ISO/IEC 10118-3），以及 SHA3-256 与 Python 标准库参考实现的核验结果，全部一致。
+
+综上，标准测试向量与跨实现验证为第四章给出的源码实现提供了独立于单元测试的正确性证据：项目自行实现的 SM4 与 RC6 模块不仅“能够自洽地加解密互逆”，其底层运算结果还与国家/国际标准或独立参考实现完全一致；ECC/ECDSA 模块所采用的曲线参数也通过了自洽性检验。该脚本可通过 \texttt{python -m scripts.verify\_test\_vectors} 独立运行，不依赖 FastAPI 服务进程，因而结果易于复现。
+
+\section{算法复杂度与基准结果的关联分析}
+表~\ref{tab:benchmark-key} 与图~\ref{fig:scaling} 给出的性能数据并非孤立的测量结果，结合各算法的复杂度特征与第四章的实现方式，可以对其数量级关系作进一步解释。
+
+RSA 密钥生成的平均延迟（76.92 ms）不仅显著高于其他接口，其标准差（24.50 ms）与极差（21.84--100.39 ms）也远大于其他测量项。这一现象与 RSA 密钥生成的算法结构直接相关：生成 1024 位 RSA 密钥需要构造两个约 512 位的大素数，而大素数的获取依赖于“随机生成候选数 + Miller-Rabin 素性检验”的反复试验过程——根据素数定理，512 位区间内素数的密度约为 $1/\ln(2^{512})$，因此每次密钥生成所需测试的候选数数量本身是一个随机变量，这直接导致了密钥生成耗时呈现较大波动，而非实现存在性能缺陷。
+
+ECDSA 验签（4.10 ms）与 ECDSA 签名（约 2.4--2.55 ms）之间约 1.6--1.7 倍的差距，也可以从算法步骤上得到解释：签名只需进行一次标量乘法 $kG$，而验签需要计算 $u_1 G + u_2 Q$ 两次标量乘法再完成一次点加法，理论上验签的标量乘法开销约为签名的两倍；考虑到模逆运算等二者共有的固定开销，实测约 1.6--1.7 倍的比例与理论上界基本吻合。
+
+在对称加密方面，AES 在 16--1024 字节区间内的平均延迟几乎保持平稳（0.76--0.82 ms），而 SM4 与 RC6 则从约 0.86--0.92 ms 增长到 2.82--2.85 ms 左右，增长幅度明显更大。结合第四章的实现方式可以解释这一差异：AES 调用 PyCryptodome 提供的底层加密原语，分组处理在已编译的本地代码中完成，因此在 1--64 个分组（16--1024 字节）的范围内，Python 层调用开销占主导，分组数量增加带来的边际成本被摊薄；而 SM4 与 RC6 的分组处理循环（分别为 32 轮与 20 轮）以纯 Python 实现，每个分组都需要在解释器中执行完整的轮函数，分组数量增加会线性叠加可观的解释执行开销，因而在大输入下的增长曲线明显更陡。
+
+PBKDF2 的平均延迟（2.48 ms）提供了另一个角度的例证：其输出仅为 32 字节，远小于 1024 字节的对称加密输入，但延迟却与 SM4/RC6 在大输入下的延迟处于同一量级。这是因为 PBKDF2 的开销主要由迭代次数（本次基准测试中为 10000 次 HMAC-SHA256 迭代）决定，而非输出长度——这也说明，对于密钥派生类算法，“迭代次数”才是影响性能的关键参数，这正是 PBKDF2 被设计为“故意昂贵”以抵御暴力破解的核心机制~\cite{rfc2898}。
+
+以上分析表明，第六章给出的性能数据并非孤立的实验现象，而是可以由各算法的计算复杂度、随机性来源与具体实现路径（库函数调用 vs. 项目内纯 Python 实现）加以解释，从而使性能分析具备了从“现象描述”到“原因解释”的完整链条。
+
+综合本章结果，可以将平台的实验表现概括为四个结论。其一，在正确性层面，系统已能够通过单元测试、接口测试与异常测试形成较完整的验证闭环；其二，在标准符合性层面，自行实现的核心算法已通过国家/国际标准测试向量或独立参考实现的交叉验证，正确性证据不再局限于“自身实现的内部一致性”；其三，在性能层面，平台表现出与算法复杂度和实现路径相一致的延迟层次，且这些层次能够从算法原理和实现方式上得到解释；其四，在稳定性层面，当前输入集下的成功率结果说明平台适合作为受控实验和论文分析对象使用。正是这四方面结果共同构成了本项目结论部分的实证基础，也使前文的系统设计与算法实现不再停留于静态描述，而具有了可被验证和可被讨论的实验支撑。
+
+\chapter{结论与讨论}
+\section{安全边界与局限}
+尽管本项目已经实现了较为完整的密码算法实验平台，但若从现代网络安全工程的严格标准来看，它仍然应被定位为“受控实验与接口验证平台”，而不是可直接部署于生产环境的密码服务系统。首先，平台中保留了 RSA-1024、SHA1 与 160 位椭圆曲线等内容，这些参数组合有助于理解传统密码体制的实现方式与接口封装过程；然而按照 NIST SP 800-57 关于密钥长度的建议以及 NIST SP 800-131A 关于算法迁移的指导意见~\cite{nist_sp80057,nist_sp800131a}，RSA-1024、SHA1 与 160 位椭圆曲线均已被列为不再推荐用于新系统的参数组合，本项目保留它们仅出于实验对比与教学展示目的；本项目所追求的是算法类别覆盖、功能闭环和实验可见性，而非对现代工业安全基线的完全对齐。
+
+其次，项目中的部分模块采用了更强调流程可见性的实现方式，例如 SM4、RC6、ECC-160 与 ECDSA 的若干部分更便于呈现其轮函数、密钥扩展、点运算和签名验签链路。这种实现方式能够让系统设计、参数流转和执行结果之间形成清晰对应关系；但其工程目标并不等同于长期维护、常数时间防护、边信道防御、密钥隔离和工业级审计。本项目的专业性并不来自“宣称自己是生产级密码库”，而是来自对算法标准性、实验可验证性和工程边界的主动区分。
+
+从平台化能力看，当前系统虽然已经具备统一接口、统一状态码、自动化测试和基准测试能力，但仍缺少若干生产系统通常具备的外围机制。例如，平台尚未引入用户身份鉴权、访问频率限制、密钥托管、持久化配置、调用日志审计和操作留痕等能力，因而它更适合在本地受控实验环境中使用，而不适合直接暴露在真实互联网服务场景下。对于本系统而言，这样的取舍是合理的，因为它保证了主要精力被用于密码算法实现、接口封装和论文材料构建，而没有被额外的平台基础设施完全吞没。
+
+此外，当前性能测试主要基于单机本地调用完成，统计的是接口在控制输入规模条件下的平均延迟与成功率。这种方法足以支撑本文范围内的性能分析，但尚未覆盖更复杂的高并发压力、多进程部署、网络传输延迟、跨主机通信与真实业务混合负载等情形。因此，本报告中所有性能结论都应被理解为“实验平台性能表现”，而不是面向大规模在线系统的通用性能结论。主动澄清这一点，有助于使论文论证更加严谨，也能体现对实验结论外推边界的谨慎态度。
+
+\section{总结与扩展}
+总体而言，本文完成的不只是若干算法函数的简单堆叠，而是一个围绕网络信息安全密码算法工程化实现构建的、具备统一结构和统一实验流程的密码算法实验平台。系统以 Python 与 FastAPI 为基础，组织了编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等多类能力，并通过一致的参数模型、统一的 JSON 返回结构、自动化测试与批量 benchmark 分析，把原本分散的算法实现转化为一个可调用、可展示、可验证、可分析的完整工程对象。这一点恰恰是本项目的重要价值：它将“密码算法”从单个函数层面提升到了“平台化实验资源”的层面。
+
+本项目已经形成了较完整的交付闭环：代码层面，平台完成了 28 个主要路由的设计与组织，覆盖从 Base64 到 ECDSA 的多个算法门类；验证层面，系统提供了接口测试、异常测试和基准统计，能够较稳定地支撑论文中的实验分析；文档层面，项目同步输出了 Swagger 文档页、截图材料以及 LaTeX 论文。这种“实现、验证、展示、文档”四位一体的完整度，是项目质量的重要体现。
+
+在未来扩展方向上，平台仍有较大的提升空间。其一，可以将安全参数进一步现代化，例如将 RSA 升级到 2048 位或更高位数，将椭圆曲线切换到 P-256 或国密推荐曲线，并逐步以 SHA-256、SHA-384 等算法替代较旧的参数组合。其二，可以在现有 Swagger 文档基础上补充独立的可视化前端，使用户能够通过更直观的实验操作台来输入参数、查看结果和比较算法差异。其三，可以将当前的 benchmark 机制进一步扩展到吞吐量、并发规模、不同硬件平台和不同实现路径的横向对比，使“性能分析”从基础统计进一步提升为更具研究意味的实验设计。其四，第六章引入的标准测试向量验证目前覆盖了 SM4、AES、RC6、ECC 与主要哈希算法的核心运算，未来可将其扩展到 RSA-2048、SM2/SM3 等更多算法与参数组合，并结合日志管理和配置管理功能，将该平台逐步发展为一个更成熟的密码算法实验与验证系统。
+
+因此，若从论文结论的角度来概括，本项目已经较好地回答了本文的核心问题：如何在有限时间与有限工程复杂度下，构建一个覆盖多类密码算法、支持接口调用、结果可见可测且能够形成完整文档交付的实验平台。本文的工作说明，这一目标并非只能通过零散脚本或单一算法展示来完成，而完全可以通过模块化设计、统一接口抽象和严格实验组织来实现。后续若继续沿着现代参数、安全增强与可视化平台方向推进，该系统仍具备进一步拓展的空间与价值。
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+
+\chapter{项目接口列表}
+\small
+\begin{longtable}{p{0.34\textwidth}p{0.10\textwidth}p{0.42\textwidth}}
+\caption{平台接口清单}\\
+\toprule
+接口路径 & 方法 & 功能说明 \\
+\midrule
+\endfirsthead
+\toprule
+接口路径 & 方法 & 功能说明 \\
+\midrule
+\endhead
+/ & GET & 平台根路径状态接口 \\
+/api/encoding/base64/encode & POST & Base64 编码 \\
+/api/encoding/base64/decode & POST & Base64 解码 \\
+/api/encoding/utf8/encode & POST & UTF-8 编码展示 \\
+/api/encoding/utf8/decode & POST & UTF-8 解码 \\
+/api/hash/sha1 & POST & SHA1 摘要 \\
+/api/hash/sha256 & POST & SHA256 摘要 \\
+/api/hash/sha3 & POST & SHA3-256 摘要 \\
+/api/hash/ripemd160 & POST & RIPEMD160 摘要 \\
+/api/mac/hmac-sha1 & POST & HMAC-SHA1 \\
+/api/mac/hmac-sha256 & POST & HMAC-SHA256 \\
+/api/kdf/pbkdf2 & POST & PBKDF2 密钥派生 \\
+/api/symmetric/aes/encrypt & POST & AES 加密 \\
+/api/symmetric/aes/decrypt & POST & AES 解密 \\
+/api/symmetric/sm4/encrypt & POST & SM4 加密 \\
+/api/symmetric/sm4/decrypt & POST & SM4 解密 \\
+/api/symmetric/rc6/encrypt & POST & RC6 加密 \\
+/api/symmetric/rc6/decrypt & POST & RC6 解密 \\
+/api/rsa/generate & POST & RSA 密钥生成 \\
+/api/rsa/encrypt & POST & RSA 加密 \\
+/api/rsa/decrypt & POST & RSA 解密 \\
+/api/rsa/sign & POST & RSA-SHA1 签名 \\
+/api/rsa/verify & POST & RSA-SHA1 验签 \\
+/api/ecc/generate & POST & ECC-160 密钥生成 \\
+/api/ecc/parameters & GET & ECC-160 曲线参数查看 \\
+/api/ecdsa/generate & POST & ECDSA 密钥生成 \\
+/api/ecdsa/sign & POST & ECDSA 签名 \\
+/api/ecdsa/verify & POST & ECDSA 验签 \\
+\bottomrule
+\end{longtable}
+
+\chapter{基准测试摘要数据}
+表~\ref{tab:appendix-benchmark} 选取了部分典型接口在不同输入规模下的平均延迟结果，用于补充正文中的性能讨论。
+
+\begin{center}
+\small
+\begin{longtable}{p{3.5cm}p{2.0cm}p{1.8cm}p{2.5cm}p{2.0cm}}
+\caption{benchmark\_summary.csv 节选结果}\label{tab:appendix-benchmark}\\
+\toprule
+接口名称 & 请求方法 & 输入规模 & 平均延迟(ms) & 成功率 \\
+\midrule
+\endfirsthead
+\toprule
+接口名称 & 请求方法 & 输入规模 & 平均延迟(ms) & 成功率 \\
+\midrule
+\endhead
+base64\_encode & POST & 64 & 0.6993 & 1.0 \\
+sha256 & POST & 1024 & 0.7462 & 1.0 \\
+pbkdf2 & POST & 32 & 2.4802 & 1.0 \\
+aes\_encrypt & POST & 1024 & 0.7552 & 1.0 \\
+aes\_decrypt & POST & 1024 & 0.7789 & 1.0 \\
+sm4\_encrypt & POST & 1024 & 2.8182 & 1.0 \\
+sm4\_decrypt & POST & 1024 & 2.8748 & 1.0 \\
+rc6\_encrypt & POST & 1024 & 2.1437 & 1.0 \\
+rc6\_decrypt & POST & 1024 & 2.3701 & 1.0 \\
+rsa\_generate & POST & 1024 & 76.9248 & 1.0 \\
+rsa\_decrypt & POST & 64 & 7.9241 & 1.0 \\
+rsa\_sign & POST & 16 & 8.3461 & 1.0 \\
+ecdsa\_verify & POST & 256 & 4.1014 & 1.0 \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\chapter{实验输入样例与调用材料}
+为了提高论文的可复现性，本附录不再重复正文已经解释过的截图，而是补充实验输入样例与典型调用材料。这样既避免了附录与正文在图像内容上的重叠，也使附录更接近科研论文中“补充实验材料”的定位。
+
+\section{示例输入数据}
+表~\ref{tab:sample-inputs} 根据项目中的 \texttt{demo/sample\_inputs.json} 整理了代表性输入参数，用于说明不同算法在实验中的典型入参形式。
+
+\begin{table}[H]
+  \centering
+  \caption{代表性实验输入样例}
+  \label{tab:sample-inputs}
+  \begin{tabular}{p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{6.0cm}}
+    \toprule
+    模块 & 字段名 & 示例值 \\
+    \midrule
+    Base64 & \texttt{text} & \texttt{hello} \\
+    SHA256 & \texttt{text} & \texttt{hello} \\
+    HMAC-SHA256 & \texttt{text}, \texttt{key} & \texttt{hello}, \texttt{secret} \\
+    AES & \texttt{text}, \texttt{key}, \texttt{iv} & \texttt{hello aes}, \texttt{1234567890abcdef}, \texttt{abcdef1234567890} \\
+    SM4 & \texttt{text}, \texttt{key}, \texttt{iv} & \texttt{hello sm4}, \texttt{1234567890abcdef}, \texttt{abcdef1234567890} \\
+    RC6 & \texttt{text}, \texttt{key}, \texttt{iv} & \texttt{hello rc6}, \texttt{1234567890abcdef}, \texttt{abcdef1234567890} \\
+    PBKDF2 & \texttt{password}, \texttt{salt}, \texttt{iterations}, \texttt{dklen} & \texttt{password}, \texttt{salt}, 100000, 32 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{典型 curl 调用}
+为便于第三方调用验证，项目同时整理了典型命令行调用示例。表~\ref{tab:curl-cases} 摘录了最具代表性的 4 组调用方式，可作为 Swagger 之外的补充验证材料。
+
+\begin{table}[H]
+  \centering
+  \caption{典型 curl 调用样例}
+  \label{tab:curl-cases}
+  \begin{tabular}{p{3.0cm}>{\raggedright\arraybackslash\ttfamily\small}p{8.0cm}}
+    \toprule
+    场景 & \normalfont 命令摘要 \\
+    \midrule
+    SHA256 摘要 & curl -X POST /api/hash/sha256 -d \{"text":"hello"\} \\
+    AES 加密 & curl -X POST /api/symmetric/aes/encrypt -d \{"text":"hello aes", ...\} \\
+    SM4 加密 & curl -X POST /api/symmetric/sm4/encrypt -d \{"text":"hello sm4", ...\} \\
+    ECDSA 签名 & curl -X POST /api/ecdsa/sign -d \{"message":"hello ecdsa", ...\} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}

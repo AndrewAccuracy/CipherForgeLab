@@ -1,0 +1,33 @@
+{
+  "base64": {
+    "text": "hello"
+  },
+  "sha256": {
+    "text": "hello"
+  },
+  "hmac_sha256": {
+    "text": "hello",
+    "key": "secret"
+  },
+  "aes": {
+    "text": "hello aes",
+    "key": "1234567890abcdef",
+    "iv": "abcdef1234567890"
+  },
+  "sm4": {
+    "text": "hello sm4",
+    "key": "1234567890abcdef",
+    "iv": "abcdef1234567890"
+  },
+  "rc6": {
+    "text": "hello rc6",
+    "key": "1234567890abcdef",
+    "iv": "abcdef1234567890"
+  },
+  "pbkdf2": {
+    "password": "password",
+    "salt": "salt",
+    "iterations": 100000,
+    "dklen": 32
+  }
+}

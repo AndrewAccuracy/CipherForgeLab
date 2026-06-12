@@ -1,0 +1,97 @@
+\begin{thebibliography}{10}
+
+\bibitem{ripemd160}
+Hans Dobbertin, Antoon Bosselaers, and Bart Preneel.
+\newblock Ripemd-160, a strengthened version of ripemd.
+\newblock {\em Fast Software Encryption}, pages 71--82, 1996.
+
+\bibitem{rfc4648}
+Simon Josefsson.
+\newblock The base16, base32, and base64 data encodings.
+\newblock RFC 4648, 2006.
+
+\bibitem{rfc2898}
+Burton Kaliski.
+\newblock Pkcs \#5: Password-based cryptography specification version 2.0.
+\newblock RFC 2898, 2000.
+
+\bibitem{rfc2104}
+Hugo Krawczyk, Mihir Bellare, and Ran Canetti.
+\newblock Hmac: Keyed-hashing for message authentication.
+\newblock RFC 2104, 1997.
+
+\bibitem{pycryptodome}
+Helder~Eijs Legrandin.
+\newblock Pycryptodome documentation.
+\newblock \url{https://pycryptodome.readthedocs.io/}, 2026.
+\newblock Online documentation, accessed June 2026.
+
+\bibitem{rfc8017}
+Kathleen Moriarty, Burton Kaliski, Jakob Jonsson, and Alan Rusch.
+\newblock Pkcs \#1: Rsa cryptography specifications version 2.2.
+\newblock RFC 8017, 2016.
+
+\bibitem{fips197}
+{National Institute of Standards and Technology}.
+\newblock Advanced encryption standard (aes).
+\newblock FIPS PUB 197, 2001.
+
+\bibitem{fips1864}
+{National Institute of Standards and Technology}.
+\newblock Digital signature standard (dss).
+\newblock FIPS PUB 186-4, 2013.
+
+\bibitem{fips1804}
+{National Institute of Standards and Technology}.
+\newblock Secure hash standard (shs).
+\newblock FIPS PUB 180-4, 2015.
+
+\bibitem{nist_sha3}
+{National Institute of Standards and Technology}.
+\newblock Sha-3 standard: Permutation-based hash and extendable-output
+  functions.
+\newblock FIPS PUB 202, 2015.
+
+\bibitem{nist_sp800131a}
+{National Institute of Standards and Technology}.
+\newblock Transitioning the use of cryptographic algorithms and key lengths.
+\newblock NIST SP 800-131A, Rev. 2, 2019.
+
+\bibitem{nist_sp80057}
+{National Institute of Standards and Technology}.
+\newblock Recommendation for key management, part 1: General.
+\newblock NIST SP 800-57 Part 1, Rev. 5, 2020.
+
+\bibitem{fastapi}
+Sebastian Ramirez.
+\newblock Fastapi documentation.
+\newblock \url{https://fastapi.tiangolo.com/}, 2026.
+\newblock Online documentation, accessed June 2026.
+
+\bibitem{rc6paper}
+Ronald~L. Rivest, Matthew J.~B. Robshaw, Ray Sidney, and Yiqun~Lisa Yin.
+\newblock The rc6 block cipher.
+\newblock In {\em First Advanced Encryption Standard (AES) Candidate
+  Conference}, 1998.
+
+\bibitem{cryptobook}
+William Stallings.
+\newblock {\em Cryptography and Network Security: Principles and Practice}.
+\newblock Pearson, 7 edition, 2017.
+
+\bibitem{sec2}
+{Standards for Efficient Cryptography Group}.
+\newblock Sec 2: Recommended elliptic curve domain parameters.
+\newblock Version 2.0, 2010.
+
+\bibitem{gmsm4}
+{State Cryptography Administration of China}.
+\newblock Sm4 block cipher algorithm.
+\newblock GM/T 0002-2012, 2012.
+
+\bibitem{rfc3629}
+Fran\c{c}ois Yergeau.
+\newblock Utf-8, a transformation format of iso 10646.
+\newblock RFC 3629, 2003.
+
+\end{thebibliography}

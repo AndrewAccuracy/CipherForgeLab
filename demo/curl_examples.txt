@@ -1,0 +1,25 @@
+curl -X POST http://127.0.0.1:8000/api/hash/sha256 \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello"}'
+
+curl -X POST http://127.0.0.1:8000/api/symmetric/aes/encrypt \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello aes","key":"1234567890abcdef","iv":"abcdef1234567890"}'
+
+curl -X POST http://127.0.0.1:8000/api/mac/hmac-sha256 \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello","key":"secret"}'
+
+curl -X POST http://127.0.0.1:8000/api/symmetric/sm4/encrypt \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello sm4","key":"1234567890abcdef","iv":"abcdef1234567890"}'
+
+curl -X POST http://127.0.0.1:8000/api/symmetric/rc6/encrypt \
+  -H "Content-Type: application/json" \
+  -d '{"text":"hello rc6","key":"1234567890abcdef","iv":"abcdef1234567890"}'
+
+curl -X POST http://127.0.0.1:8000/api/ecc/generate
+
+curl -X POST http://127.0.0.1:8000/api/ecdsa/sign \
+  -H "Content-Type: application/json" \
+  -d '{"message":"hello ecdsa","private_key_hex":"替换为/api/ecc/generate返回的private_key_hex"}'
