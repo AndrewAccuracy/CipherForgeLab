@@ -94,7 +94,7 @@
 
 \pagenumbering{Roman}
 
-\chapter*{摘\quad 要}
+\chapter*{{\summarykai 摘\quad 要}}
 {\summarykai
 本文围绕网络信息安全场景下多类密码算法的工程化实现与实验验证问题，设计并实现了一个面向接口调用、结果展示和测试分析的密码算法实验平台。平台以 Python 为开发语言，以 FastAPI 为接口框架，对编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等功能进行了统一抽象与模块化封装。系统当前实现了 Base64、UTF-8、SHA1、SHA256、SHA3-256、RIPEMD160、HMAC-SHA1、HMAC-SHA256、PBKDF2、AES-CBC、SM4-CBC、RC6-CBC、RSA-1024、ECC-160、RSA-SHA1 和 ECDSA 等算法与功能，并提供统一状态码返回、自动化测试验证、批量基准测试和可视化图表输出能力。
 
@@ -102,7 +102,9 @@
 
 在实验验证层面，系统除完成功能实现外，还编写了 26 个 pytest 测试用例，覆盖全部 28 个主要路由，当前测试集能够稳定通过。同时，本文编写了批量基准脚本，对主要接口在多种输入规模下的平均延迟、波动范围和成功率进行了统计，并生成 CSV 数据和图表，进一步增强了结果的客观性与分析深度。实验结果表明，该平台能够稳定完成主要密码学功能，并能够较好地支撑算法实现分析、接口调用验证与性能结果讨论。
 
-\noindent 关键词：密码算法；网络信息安全；FastAPI；对称加密；公钥密码；数字签名；接口调用；性能测试
+为提高项目的可复现性与可查阅性，本文同时将系统源码、测试脚本、接口示例、实验图表和论文材料整理后托管至 GitHub 平台，仓库名称为 \href{https://github.com/AndrewAccuracy/CipherForgeLab}{AndrewAccuracy/CipherForgeLab}。通过 GitHub 仓库，读者可以直接查看项目结构、复现实验过程，并结合自动化测试结果验证系统实现的完整性。
+
+\noindent 关键词：密码算法；网络信息安全；FastAPI；GitHub；对称加密；公钥密码；数字签名；接口调用；性能测试
 }
 
 \tableofcontents

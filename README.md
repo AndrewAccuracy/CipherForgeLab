@@ -1,62 +1,60 @@
-# CipherForge Lab
+# CipherForge Lab（多算法密码服务平台）
 
-**CipherForge Lab** is a FastAPI-based cryptographic algorithm laboratory for implementing, calling, testing, and benchmarking common network security algorithms through a unified HTTP interface.
+CipherForge Lab 是一个基于 Python 与 FastAPI 构建的多算法密码服务实验平台。项目围绕网络信息安全风险技术编程的实现目标，对编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等功能进行统一封装，并通过 HTTP JSON 接口、Swagger 文档、自动化测试、标准向量校验、批量基准测试和 LaTeX 报告形成完整的工程交付。
 
-中文说明：CipherForge Lab 是一个多算法密码服务实验平台，围绕编码、哈希、消息认证、密钥派生、对称加密、公钥密码和数字签名等功能，提供统一 JSON API、Swagger 文档、自动化测试、标准向量校验、性能基准测试和 LaTeX 报告材料。
+GitHub 仓库地址：[https://github.com/AndrewAccuracy/CipherForgeLab](https://github.com/AndrewAccuracy/CipherForgeLab)
 
-Recommended repository name: `cipherforge-lab`
+## 项目特点
 
-## Highlights
+- 统一接口返回结构：`code`、`message`、`algorithm`、`data`
+- 基于 FastAPI 提供 Web API 服务，并在 `/docs` 提供 Swagger 调试页面
+- 按算法类别划分核心模块，便于维护、测试和扩展
+- 覆盖正常路径、异常路径和接口可用性的 pytest 自动化测试
+- 提供 AES、SM4、哈希算法、RC6 和 ECC 等标准向量或一致性校验脚本
+- 支持批量基准测试，自动生成 CSV 数据和可视化图表
+- 配套 LaTeX 论文源码、实验截图、系统设计图和性能分析材料
 
-- Unified API response format: `code`, `message`, `algorithm`, `data`
-- FastAPI service with customized Swagger documentation at `/docs`
-- Modular crypto core for algorithm implementation and replacement
-- Automated tests for API routes, success paths, and error handling
-- Standard-vector validation for AES, SM4, hashes, RC6, and ECC consistency
-- Benchmark script that exports raw CSV, summary CSV, and charts
-- LaTeX report source and generated experiment materials
+## 功能覆盖
 
-## Supported Algorithms
-
-| Domain | Algorithms / Features |
+| 功能域 | 已实现算法/功能 |
 | --- | --- |
-| Encoding | Base64 encode/decode, UTF-8 encode/decode display |
-| Hash | SHA1, SHA256, SHA3-256, RIPEMD160 |
-| MAC / KDF | HMAC-SHA1, HMAC-SHA256, PBKDF2-HMAC-SHA256 |
-| Symmetric encryption | AES-CBC, SM4-CBC, RC6-CBC |
-| Public-key crypto | RSA-1024 key generation, RSA-OAEP encryption/decryption, ECC-160 key generation |
-| Digital signature | RSA-SHA1 sign/verify, ECDSA sign/verify |
-| Validation / analysis | pytest tests, standard-vector checks, batch benchmark, charts |
+| 编码 | Base64 编解码、UTF-8 编解码展示 |
+| 哈希 | SHA1、SHA256、SHA3-256、RIPEMD160 |
+| 消息认证与密钥派生 | HMAC-SHA1、HMAC-SHA256、PBKDF2-HMAC-SHA256 |
+| 对称加密 | AES-CBC、SM4-CBC、RC6-CBC |
+| 公钥密码 | RSA-1024 密钥生成、RSA-OAEP 加解密、ECC-160 密钥生成 |
+| 数字签名 | RSA-SHA1 签名验签、ECDSA 签名验签 |
+| 测试与分析 | pytest 测试、标准向量校验、批量 benchmark、图表输出 |
 
-## Quick Start
+## 快速开始
 
-### 1. Create a virtual environment
+### 1. 创建虚拟环境
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 2. Install dependencies
+### 2. 安装依赖
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 3. Start the API service
+### 3. 启动服务
 
 ```bash
 python run.py
 ```
 
-After startup:
+启动后访问：
 
-- Root endpoint: `http://127.0.0.1:8000/`
-- Swagger UI: `http://127.0.0.1:8000/docs`
+- 根路径：`http://127.0.0.1:8000/`
+- Swagger 接口文档：`http://127.0.0.1:8000/docs`
 
-## API Examples
+## 接口调用示例
 
-### SHA256
+### SHA256 摘要
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/hash/sha256 \
@@ -64,7 +62,7 @@ curl -X POST http://127.0.0.1:8000/api/hash/sha256 \
   -d '{"text":"hello"}'
 ```
 
-Example response:
+返回示例：
 
 ```json
 {
@@ -78,7 +76,7 @@ Example response:
 }
 ```
 
-### AES-CBC encryption
+### AES-CBC 加密
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/symmetric/aes/encrypt \
@@ -94,115 +92,109 @@ curl -X POST http://127.0.0.1:8000/api/mac/hmac-sha256 \
   -d '{"text":"hello","key":"secret"}'
 ```
 
-### ECDSA key generation
+### ECDSA 密钥生成
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/ecdsa/generate
 ```
 
-More examples are available in [`demo/curl_examples.txt`](demo/curl_examples.txt).
+更多命令行示例见 [`demo/curl_examples.txt`](demo/curl_examples.txt)。
 
-## Main Endpoints
+## 主要接口
 
-| Feature | Endpoint |
+| 功能 | 接口 |
 | --- | --- |
-| Base64 encode | `POST /api/encoding/base64/encode` |
-| Base64 decode | `POST /api/encoding/base64/decode` |
-| UTF-8 encode display | `POST /api/encoding/utf8/encode` |
-| SHA256 hash | `POST /api/hash/sha256` |
+| Base64 编码 | `POST /api/encoding/base64/encode` |
+| Base64 解码 | `POST /api/encoding/base64/decode` |
+| UTF-8 编码展示 | `POST /api/encoding/utf8/encode` |
+| SHA256 摘要 | `POST /api/hash/sha256` |
 | HMAC-SHA256 | `POST /api/mac/hmac-sha256` |
 | PBKDF2 | `POST /api/kdf/pbkdf2` |
-| AES encrypt/decrypt | `POST /api/symmetric/aes/encrypt`, `POST /api/symmetric/aes/decrypt` |
-| SM4 encrypt/decrypt | `POST /api/symmetric/sm4/encrypt`, `POST /api/symmetric/sm4/decrypt` |
-| RC6 encrypt/decrypt | `POST /api/symmetric/rc6/encrypt`, `POST /api/symmetric/rc6/decrypt` |
-| RSA key generation | `POST /api/rsa/generate` |
-| RSA encryption/decryption | `POST /api/rsa/encrypt`, `POST /api/rsa/decrypt` |
-| RSA sign/verify | `POST /api/rsa/sign`, `POST /api/rsa/verify` |
-| ECC parameters/key generation | `GET /api/ecc/parameters`, `POST /api/ecc/generate` |
-| ECDSA key/sign/verify | `POST /api/ecdsa/generate`, `POST /api/ecdsa/sign`, `POST /api/ecdsa/verify` |
+| AES 加解密 | `POST /api/symmetric/aes/encrypt`、`POST /api/symmetric/aes/decrypt` |
+| SM4 加解密 | `POST /api/symmetric/sm4/encrypt`、`POST /api/symmetric/sm4/decrypt` |
+| RC6 加解密 | `POST /api/symmetric/rc6/encrypt`、`POST /api/symmetric/rc6/decrypt` |
+| RSA 密钥生成 | `POST /api/rsa/generate` |
+| RSA 加解密 | `POST /api/rsa/encrypt`、`POST /api/rsa/decrypt` |
+| RSA 签名验签 | `POST /api/rsa/sign`、`POST /api/rsa/verify` |
+| ECC 参数与密钥生成 | `GET /api/ecc/parameters`、`POST /api/ecc/generate` |
+| ECDSA 密钥、签名与验签 | `POST /api/ecdsa/generate`、`POST /api/ecdsa/sign`、`POST /api/ecdsa/verify` |
 
-## Testing
+## 测试与校验
 
-Run the automated test suite:
+运行自动化测试：
 
 ```bash
 python -m pytest
 ```
 
-Current result:
+当前结果：
 
 ```text
 26 passed
 ```
 
-Run standard-vector and consistency validation:
+运行标准向量与一致性校验：
 
 ```bash
 python -m scripts.verify_test_vectors
 ```
 
-Current result:
+当前结果：
 
 ```text
 10/10 checks passed
 ```
 
-## Benchmark
+## 批量基准测试
 
-Run the batch benchmark:
+运行 benchmark 脚本：
 
 ```bash
 python scripts/batch_benchmark.py
 ```
 
-Generated files:
+输出文件：
 
-- Raw records: `report/tables/benchmark/benchmark_raw_results.csv`
-- Summary table: `report/tables/benchmark/benchmark_summary.csv`
-- Charts: `report/images/benchmark/`
+- 原始记录：`report/tables/benchmark/benchmark_raw_results.csv`
+- 汇总结果：`report/tables/benchmark/benchmark_summary.csv`
+- 可视化图表：`report/images/benchmark/`
 
-## Report Materials
+## 报告材料
 
-The project includes a complete LaTeX report and supporting figures:
+项目包含完整的 LaTeX 论文源码和实验图表材料：
 
-- Main report source: `report/main.tex`
-- Bibliography: `report/references.bib`
-- Architecture figures: `report/images/`
-- Benchmark tables: `report/tables/benchmark/`
-- Generated PDF: `report/main.pdf` if included in the release/package
+- 论文主文件：`report/main.tex`
+- 参考文献：`report/references.bib`
+- 系统架构图：`report/images/`
+- 基准测试数据：`report/tables/benchmark/`
+- 生成版 PDF：`report/main.pdf`
 
-Compile with XeLaTeX:
+使用 XeLaTeX 编译：
 
 ```bash
 latexmk -xelatex -interaction=nonstopmode -halt-on-error report/main.tex
 ```
 
-## Project Structure
+## 项目结构
 
 ```text
 crypto_midterm_project/
 ├── app/
-│   ├── api/              # FastAPI routers
-│   ├── crypto_core/      # Algorithm implementations and wrappers
-│   ├── schemas/          # Request/response schemas
-│   └── utils/            # Response, encoding, padding, and error helpers
-├── demo/                 # Sample inputs and curl examples
-├── docs/                 # System/API/test design notes
-├── report/               # LaTeX report, figures, benchmark outputs
-├── scripts/              # Benchmark and validation scripts
-├── tests/                # pytest test suite
+│   ├── api/              # FastAPI 路由
+│   ├── crypto_core/      # 密码算法核心实现与封装
+│   ├── schemas/          # 请求与响应模型
+│   └── utils/            # 响应、编码、填充和异常处理工具
+├── demo/                 # 示例输入和 curl 调用命令
+├── docs/                 # 系统设计、接口设计和测试说明
+├── report/               # LaTeX 报告、图表和基准测试数据
+├── scripts/              # 基准测试与标准向量校验脚本
+├── tests/                # pytest 测试用例
 ├── requirements.txt
 └── run.py
 ```
 
-## Security Notice
+## 安全边界说明
 
-CipherForge Lab is designed for controlled implementation, testing, and analysis. It is **not** a production cryptographic service or a replacement for audited security libraries.
+CipherForge Lab 面向受控实验、接口验证和论文分析，不是生产级密码服务，也不能替代经过审计的安全库。
 
-Some algorithms and parameters, including RSA-1024, SHA1, and 160-bit elliptic-curve settings, are included for coverage, compatibility, and experimental analysis. They should not be used as default choices in production systems.
-
-## Suggested GitHub Metadata
-
-- Repository name: `cipherforge-lab`
-- Description: `A FastAPI-based cryptographic algorithm lab with unified APIs, tests, benchmarks, and report materials.`
-- Topics: `cryptography`, `fastapi`, `network-security`, `aes`, `sm4`, `rsa`, `ecdsa`, `benchmark`, `pytest`
+项目中包含 RSA-1024、SHA1、160 位椭圆曲线等算法或参数，主要用于算法覆盖、兼容性说明和实验分析，不应作为生产环境默认安全配置。
